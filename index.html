@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="fil"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Guardian's Library</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#7a4b1e"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{--bg:#f6f1e7;--card:#fff;--ink:#231f1a;--mut:#6b6257;--pri:#7a4b1e;--acc:#c8902e;--bd:#e2d8c6;--fs:18px}
+body.dark{--bg:#17140f;--card:#221e17;--ink:#f0e8d8;--mut:#a89d8a;--pri:#e0a85a;--acc:#e0a85a;--bd:#3a3326}
+body.hc{--bg:#fff;--card:#fff;--ink:#000;--mut:#222;--pri:#0033cc;--acc:#0033cc;--bd:#000}
+*{box-sizing:border-box}body{margin:0;font:var(--fs)/1.5 system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--pri);color:#fff;position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header h1{font:700 1.2em Georgia,serif;margin:0;flex:1}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:52px;z-index:4}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--card);border:2px solid var(--bd);border-radius:10px;padding:8px 14px;cursor:pointer;min-height:44px}
+button:hover,button.on{border-color:var(--pri);background:var(--pri);color:#fff}
+button.p{background:var(--pri);color:#fff;border-color:var(--pri)}
+input,textarea,select{background:var(--card);border:2px solid var(--bd);border-radius:10px;padding:9px 12px;width:100%}
+main{max-width:1100px;margin:auto;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.book{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.book:hover{box-shadow:0 4px 14px #0002}
+.cover{height:150px;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;color:#fff;font:700 1em Georgia,serif;background-size:cover;background-position:center}
+.tag{display:inline-block;background:var(--bd);border-radius:20px;padding:2px 10px;font-size:.75em;margin:2px;color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:10px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:0 0 auto}.row>.f{flex:1 1 200px}
+.mut{color:var(--mut);font-size:.85em}
+#reader{display:none;position:fixed;inset:0;background:var(--bg);z-index:10;flex-direction:column}
+#reader.open{display:flex}
+#rbar{display:flex;gap:6px;padding:8px;background:var(--pri);flex-wrap:wrap;align-items:center}
+#rbar button{padding:4px 10px;min-height:38px}#rbar .t{flex:1;color:#fff;font-weight:700;min-width:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#rbody{flex:1;display:flex;min-height:0}
+#view{flex:1;overflow:auto;position:relative;background:var(--card)}
+#side{width:340px;max-width:100%;overflow:auto;border-left:1px solid var(--bd);padding:12px;background:var(--bg);display:none}
+#side.open{display:block}
+@media(max-width:700px){#side.open{position:absolute;inset:0;z-index:3;width:100%}}
+#txt{max-width:760px;margin:auto;padding:24px;white-space:pre-wrap;font-family:Georgia,serif;font-size:var(--rfs,20px);line-height:1.8}
+#epub{height:100%}
+.pg{margin:10px auto;position:relative;box-shadow:0 2px 8px #0004}
+.textLayer{position:absolute;inset:0;overflow:hidden;line-height:1;opacity:.25}
+.textLayer span{position:absolute;white-space:pre;color:transparent;transform-origin:0 0;cursor:text}
+.textLayer ::selection{background:#36f}
+#pop{position:fixed;display:none;z-index:20;background:#222;border-radius:10px;padding:4px;gap:4px}
+#pop button{background:#222;color:#fff;border:0;min-height:36px;padding:4px 10px}
+#pop.show{display:flex}
+.flash{min-height:200px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:1.3em;cursor:pointer;background:var(--card);border:3px solid var(--acc);border-radius:18px;padding:20px}
+mark{background:#ffe066;color:#000}
+.hide{display:none}
+button{color:var(--ink)}button:hover,button.on,button.p{color:#fff}
+header button,#rbar button{background:rgba(255,255,255,.18);color:#fff;border:2px solid #fff;font-weight:700;min-width:48px;font-size:1em}
+header button:hover,#rbar button:hover{background:#fff;color:var(--pri)}
+#bAup,#bAdn{font-size:1.15em;min-width:54px}
+.src{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0}.src label{display:flex;align-items:center;gap:6px}.src input{width:auto}
+.res{display:flex;gap:12px}.res img{width:60px;height:88px;object-fit:cover;border-radius:6px;background:var(--bd)}
+body.dark{--bg:#1c1a17;--card:#27231e;--ink:#f3ece0;--mut:#b3a892;--pri:#9a6424;--acc:#e0a85a;--bd:#40382d}
+body.hc{--bg:#fff;--card:#fff;--ink:#000;--mut:#222;--pri:#0a2a9c;--acc:#b00020;--bd:#000}
+body.t-ocean{--bg:#eaf3fb;--card:#fff;--ink:#12263a;--mut:#51677d;--pri:#1b5e9b;--acc:#2f9be0;--bd:#c9dced}
+body.t-forest{--bg:#eef5ec;--card:#fff;--ink:#1b2a1d;--mut:#55695a;--pri:#2e6b3a;--acc:#5aa469;--bd:#cfe0cc}
+body.t-rose{--bg:#fdf0f3;--card:#fff;--ink:#3a1d26;--mut:#7a5560;--pri:#b03a5b;--acc:#e0708f;--bd:#f0cdd7}
+body.t-sepia{--bg:#f4ecd8;--card:#fbf5e6;--ink:#3b2f1e;--mut:#7a6a50;--pri:#8c5a2b;--acc:#c9983f;--bd:#dccfae}
+body.t-night{--bg:#0e1526;--card:#172038;--ink:#e8edf8;--mut:#9aa7c4;--pri:#2f5fc4;--acc:#7fb0ff;--bd:#2a3656}
+#thSel{width:auto;min-height:44px;font-weight:700;background:#fff;color:#222;border:2px solid #fff}
+.lnk{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.lnk a{background:var(--card);border:2px solid var(--pri);border-radius:10px;padding:8px 12px;text-decoration:none;color:var(--ink)}
+#view{position:relative}#epub{position:absolute;inset:0;height:auto}
+#fm{display:none;position:fixed;inset:0;background:#0009;z-index:50;align-items:center;justify-content:center;padding:12px}
+.mbox{background:var(--card);color:var(--ink);border-radius:16px;padding:18px;max-width:540px;width:100%;max-height:88vh;overflow:auto}.mbox .x{float:right;min-height:38px}
+.mbox a.btn,.mbox button.btn{display:block;margin:6px 0;padding:11px 14px;border:2px solid var(--pri);border-radius:10px;text-decoration:none;color:var(--ink);background:var(--card);text-align:left;width:100%}
+.mbox a.btn:hover,.mbox button.btn:hover{background:var(--pri);color:#fff}.dlb,[data-dl]{font-size:.8em;min-height:36px;padding:4px 8px}
+input,textarea,select:not(#thSel){color:var(--ink)!important;-webkit-text-fill-color:var(--ink);opacity:1}
+input,textarea{background:var(--card)!important}
+input::placeholder,textarea::placeholder{color:var(--mut);-webkit-text-fill-color:var(--mut);opacity:.8}
+#side{z-index:8!important;position:relative}#side.open{z-index:8}
+#rd{max-width:780px;margin:auto;padding:22px 20px 90px;font-family:Georgia,'Times New Roman',serif;font-size:var(--rfs,20px);line-height:1.85;color:var(--ink);overflow-wrap:break-word}
+#rd p{margin:0 0 1.05em;text-align:left}#rd h1,#rd h2,#rd h3,#rd h4{font-family:Georgia,serif;line-height:1.3;margin:1.6em 0 .6em;color:var(--pri)}
+#rd h1{font-size:1.7em;text-align:center}#rd h2{font-size:1.4em}#rd h3{font-size:1.2em}
+#rd blockquote{border-left:4px solid var(--acc);margin:1em 0;padding:.2em 1em;color:var(--mut)}
+#rd img{max-width:100%;height:auto;display:block;margin:1em auto}#rd section{margin-bottom:2.5em;border-bottom:1px dashed var(--bd)}
+#rd table{border-collapse:collapse;margin:1em 0}#rd td,#rd th{border:1px solid var(--bd);padding:4px 8px}
+#rd a{color:var(--pri)}#rd .hit{background:#ffe066;color:#000;outline:3px solid var(--acc)}
+#rbar2{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--bd);padding:6px 10px;display:flex;gap:8px;align-items:center}
+#rd{font-family:var(--rff,Georgia,serif);line-height:var(--rlh,1.85);max-width:var(--rw,780px)}#rd p{text-align:var(--ral,left)}
+#rd mark.hl{background:#ffe066;color:#000;border-radius:3px}
+.book.picked{outline:4px solid var(--acc)}.pdfonly{display:none}#reader.ispdf .pdfonly{display:inline-block}#reader.ispdf #rFup,#reader.ispdf #rFdn{display:none}
+#rfoot{display:flex;gap:12px;align-items:center;padding:6px 14px;background:var(--bg);border-top:1px solid var(--bd)}#rfoot span{min-width:150px;font-size:.8em}
+#rseek{flex:1;padding:0!important;border:0!important;min-height:28px;background:transparent!important;accent-color:var(--pri)}
+#pv{padding:10px 0 80px;background:#8886;min-height:100%}#pv .pg{background:#fff;margin:10px auto}
+.setrow{display:flex;gap:10px;align-items:center;margin:10px 0}.setrow>label{min-width:110px}.setrow input[type=range]{padding:0;border:0}
+#rd mark.hl-y{background:#ffe066;color:#000}#rd mark.hl-g{background:#a8e6a1;color:#000}#rd mark.hl-b{background:#a6d8ff;color:#000}#rd mark.hl-r{background:#ffb3c1;color:#000}#rd mark.hl{cursor:pointer}
+#pop{flex-wrap:wrap;max-width:min(94vw,440px)}
+#view.paged{overflow:hidden!important}#view.paged #rbar2{display:none}
+#rd.paged{margin:0;max-width:none;overflow:visible}#rd.paged section{border:0;margin:0}#rd.paged img{max-height:calc(100vh - 170px);object-fit:contain;break-inside:avoid}#rd.paged p{orphans:2;widows:2}#rd.paged h1,#rd.paged h2,#rd.paged h3{break-after:avoid}
+#reader.focus #rbar,#reader.focus #rfoot{display:none}#fExit{display:none;position:fixed;top:8px;right:8px;z-index:12;opacity:.5;min-height:36px;padding:2px 10px}#reader.focus~#fExit{display:block}
+.bar7{display:flex;align-items:flex-end;gap:8px;height:150px}.bar7>div{flex:1;text-align:center}.bar7 i{display:block;background:var(--acc);border-radius:6px 6px 0 0;min-height:3px}
+.chip{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:middle;margin-right:6px;border:1px solid #0004}
+.xh{cursor:pointer;margin:6px 0;padding:6px 8px;border-left:3px solid var(--acc)}.xh:hover{background:var(--bd)}.xh mark{background:#ffe066;color:#000}
+
+.cover{height:auto!important;aspect-ratio:2/3;overflow:hidden}.cover.gen{flex-direction:column;justify-content:space-between;align-items:stretch;text-align:left;padding:14px 10px;text-shadow:0 1px 2px #0006;box-shadow:inset 6px 0 8px -4px #0005}
+.cover .ct{font:700 1em/1.25 Georgia,serif;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}.cover .ca{font-size:.7em;opacity:.85}
+.bk{position:relative}.favb{position:absolute;top:6px;right:6px;min-height:36px!important;min-width:36px;padding:0!important;border-radius:50%!important;background:#fffc!important;color:#000!important;border:0!important;z-index:2}
+.stb{font-size:.72em;color:var(--mut)}.ibtn{min-height:38px!important;padding:2px 10px!important}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:6px 0;flex-wrap:nowrap}.chips button{flex:0 0 auto;min-height:38px;padding:4px 12px;border-radius:20px}
+.cont{display:flex;gap:10px;overflow-x:auto;padding:4px 0 10px}.cont>div{flex:0 0 260px;display:flex;gap:10px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px;cursor:pointer}.cont .cover{width:64px;flex:0 0 64px;height:auto!important;font-size:.5em}
+#nav button{display:flex;align-items:center;gap:6px}#nav small{font-size:1em}
+#sideClose{display:none}
+#pbar{position:fixed;left:50%;transform:translateX(-50%);bottom:62px;z-index:15;background:var(--pri);color:#fff;border-radius:16px;padding:8px 10px;display:none;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:96vw;box-shadow:0 4px 18px #0006}
+#pbar.show{display:flex}#pbar button,#pbar select{min-height:40px;padding:2px 10px;background:rgba(255,255,255,.2);color:#fff;border:2px solid #fff;width:auto}#pbar option{color:#000}
+#rd .tts{background:rgba(255,224,102,.45);border-radius:4px}
+html.reading #nav{display:none}
+@media(hover:none){button:hover:not(.on):not(.p){background:var(--card);border-color:var(--bd);color:var(--ink)}header button:hover,#rbar button:hover,#pbar button:hover{background:rgba(255,255,255,.18);color:#fff}.mbox a.btn:hover,.mbox button.btn:hover{background:var(--card);color:var(--ink)}}
+@media(max-width:700px){
+ :root{--fs:17px}
+ header{padding:6px 10px calc(6px);gap:6px}header h1{font-size:1.02em;min-width:0}#thSel{max-width:118px;min-height:38px}header button{min-height:38px;padding:2px 8px}
+ #nav{position:fixed!important;left:0;right:0;bottom:0;top:auto!important;z-index:30;flex-wrap:nowrap;overflow-x:auto;gap:2px;padding:4px 6px calc(4px + env(safe-area-inset-bottom));border-top:2px solid var(--bd);border-bottom:0;box-shadow:0 -4px 14px #0002;-webkit-overflow-scrolling:touch}
+ #nav button{flex:0 0 auto;flex-direction:column;gap:0;min-width:62px;padding:4px 6px;min-height:52px;border:0;border-radius:12px;background:transparent;justify-content:center}
+ #nav button span{font-size:1.35em;line-height:1.1}#nav button small{font-size:.62em;line-height:1.2}#nav button.on{background:var(--pri);color:#fff}
+ main{padding:12px 12px calc(88px + env(safe-area-inset-bottom))}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}.book{padding:8px}
+ h2{font-size:1.25em}
+ #rbar{flex-wrap:nowrap!important;overflow-x:auto;padding:6px;gap:4px;-webkit-overflow-scrolling:touch}#rbar button{flex:0 0 auto;min-width:44px}#rbar .t{flex:1 0 80px;max-width:34vw}
+ #side.open{position:fixed!important;left:0;right:0;bottom:0;top:auto;height:64vh;width:100%;border:0;border-top:3px solid var(--pri);border-radius:18px 18px 0 0;box-shadow:0 -8px 24px #0006;z-index:20!important;padding-top:48px}
+ #side.open+#sideClose{display:block;position:fixed;right:10px;bottom:calc(64vh - 40px);z-index:21;min-height:38px;padding:2px 12px}
+ #fm{align-items:flex-end!important;padding:0!important}.mbox{max-width:100%!important;border-radius:18px 18px 0 0!important;max-height:86vh}
+ #pop button{min-height:44px;min-width:44px}
+ #rfoot{padding:4px 10px calc(4px + env(safe-area-inset-bottom))}#rfoot span{min-width:96px;font-size:.7em}
+ #pbar{bottom:calc(58px + env(safe-area-inset-bottom))}
+ #rd{padding:16px 14px 90px}
+ .row>.f{flex:1 1 140px}
+ .cont>div{flex-basis:78vw}
+}
+</style></head><body>
+<header><h1>📚 Guardian's Library</h1>
+<select id="thSel" title="Tema"></select><button id="bAdn" title="Liitan">A−</button><button id="bAup" title="Palakihin">A+</button></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+
+<div id="reader"><div id="rbar">
+<button id="rClose">← Balik</button><span class="t" id="rTitle"></span>
+<button id="rPrev">◀</button><button id="rNext">▶</button>
+<button data-s="search">🔎 Hanap</button><button data-s="dict">📖 Diksyunaryo</button><button data-s="notes">📝 Notes</button><button id="rDl">⬇️ Download</button><button id="rTx">📃 Teksto</button><button data-s="toc" title="Mga kabanata">📑</button><button data-s="marks" title="Bookmark">🔖</button><button id="rSet" title="Ayos ng pagbasa">Aa</button><button id="zOut" class="pdfonly">🔍−</button><button id="zIn" class="pdfonly">🔍+</button><button id="rPg" title="Orihinal na layout">📖 Orihinal</button><button id="rMode" title="Pahina / Scroll">📄 Pahina</button><button data-s="hl" title="Highlights at notes">🖍️</button><button data-s="tr" title="Salin ng salita">🌐</button><button data-s="xr" title="Cross-reference">🔗</button><button data-s="stats" title="Reading stats">📊</button><button id="rFocus" title="Focus mode">🎯</button><button id="rTts" title="Basahin nang malakas">🔊</button><button id="rAuto" title="Auto-scroll">⏬</button>
+<button id="rFdn">A−</button><button id="rFup">A+</button></div>
+<div id="rbody"><div id="view"></div><div id="side"></div><button id="sideClose">✖ Isara</button></div><div id="rfoot"><span id="rpct" class="mut">—</span><input type="range" id="rseek" min="0" max="1000" value="0"></div></div>
+<div id="pbar"></div><button id="fExit">✖ Focus</button>
+<div id="pop"><button id="pDef">📖 Kahulugan</button><button id="pNote">📝 Note</button><button id="pCard">🃏 Card</button><button id="pHl" class="hlc" data-c="y" style="background:#ffe066;color:#000">🖍️</button><button class="hlc" data-c="g" style="background:#a8e6a1;color:#000">🖍️</button><button class="hlc" data-c="b" style="background:#a6d8ff;color:#000">🖍️</button><button class="hlc" data-c="r" style="background:#ffb3c1;color:#000">🖍️</button><button id="pTr">🌐 Salin</button><button id="pXr">🔗</button></div>
+
+<script>
+const $=(s,e=document)=>e.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+window.addEventListener('error',e=>{if(/ResizeObserver loop/.test(e.message||'')){e.stopImmediatePropagation();e.preventDefault();return}const m=document.getElementById('main');if(m)m.insertAdjacentHTML('afterbegin','<div class="card">⚠️ '+esc(e.message)+'</div>')});
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+// ---------- DB ----------
+let db;const ST=['books','notes','cards','catalog','texts','prog'];
+const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('guardians',4);r.onupgradeneeded=()=>{ST.forEach(s=>{if(!r.result.objectStoreNames.contains(s))r.result.createObjectStore(s,{keyPath:'id'})})};r.onsuccess=()=>{db=r.result;res()};r.onerror=rej});
+const tx=(s,m,f)=>new Promise((res,rej)=>{const t=db.transaction(s,m),q=f(t.objectStore(s));t.oncomplete=()=>res(q.result);t.onerror=rej});
+const rawAll=s=>tx(s,'readonly',o=>o.getAll()),rawGet=(s,id)=>tx(s,'readonly',o=>o.get(id)),rawPut=(s,v)=>tx(s,'readwrite',o=>o.put(v)),rawDel=(s,id)=>tx(s,'readwrite',o=>o.delete(id));
+const PF=['progress','spos','pos','pg','marks','last','status','fav','tags','title','author','cover','finished'],inDB=new Set();
+const ov=(b,p)=>{if(p)Object.assign(b,p.d);return b};
+const all=async s=>{const r=await rawAll(s);if(s!='books')return r;const ps=Object.fromEntries((await rawAll('prog')).map(p=>[p.id,p]));r.forEach(b=>{if(b.blob)inDB.add(b.id);ov(b,ps[b.id])});return r};
+const get=async(s,id)=>{const r=await rawGet(s,id);if(s!='books'||!r)return r;if(r.blob)inDB.add(id);return ov(r,await rawGet('prog',id))};
+const put=async(s,v)=>{if(s=='books'&&v.blob&&inDB.has(v.id)){const d={};PF.forEach(k=>{if(k in v)d[k]=v[k]});return rawPut('prog',{id:v.id,d})}const r=await rawPut(s,v);if(s=='books'){if(v.blob)inDB.add(v.id);await rawDel('prog',v.id)}return r};
+const del=async(s,id)=>{if(s=='books'){inDB.delete(id);await rawDel('prog',id)}return rawDel(s,id)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+// ---------- settings ----------
+let fs=+localStorage.fs||18;const setFs=()=>{document.documentElement.style.setProperty('--fs',fs+'px');localStorage.fs=fs};
+$('#bAup').onclick=()=>{fs=Math.min(28,fs+2);setFs()};$('#bAdn').onclick=()=>{fs=Math.max(14,fs-2);setFs()};
+const themes=[['','🟤 Klasiko'],['t-ocean','🌊 Dagat'],['t-forest','🌲 Gubat'],['t-rose','🌸 Rosas'],['t-sepia','📜 Sepya'],['dark','🌙 Madilim'],['t-night','🌌 Hatinggabi'],['hc','◼️ High-contrast']];
+let th=Math.min(+localStorage.th||0,themes.length-1);const setTh=()=>{document.body.className=themes[th][0];localStorage.th=th;$('#thSel').value=th;try{themeEpub()}catch{}};
+$('#thSel').innerHTML=themes.map((t,i)=>`<option value="${i}">${t[1]}</option>`).join('');$('#thSel').onchange=e=>{th=+e.target.value;setTh()};setFs();setTh();
+// ---------- nav ----------
+const tabs=[['lib','📚 Library'],['add','➕ Idagdag'],['find','🌍 Maghanap ng Libro'],['search','🔎 Search Lahat'],['dict','📖 Diksyunaryo'],['notes','📝 Notes'],['topics','🏷️ Topics'],['rev','🎓 Reviewer'],['stats','📊 Stats'],['xref','🔗 Cross-ref'],['db','🗄️ Database'],['cloud','☁️ Backup/Export']];
+let cur='lib';
+$('#nav').innerHTML=tabs.map(t=>`<button data-t="${t[0]}">${t[1]}</button>`).join('');
+$('#nav').onclick=e=>{const t=e.target.dataset.t;if(t)go(t)};
+function go(t){cur=t;[...$('#nav').children].forEach(b=>b.classList.toggle('on',b.dataset.t==t));({lib,add,find,search,dict,notes,topics,rev,cloud,db:dbTab,stats:statsTab,xref:xrefTab})[t]()}
+const M=$('#main');
+const colors=['#7a4b1e','#2f6f4f','#355c9a','#8a3b5c','#5b4a9a','#a0532b'];
+const fmtOf=n=>(n.split('.').pop()||'').toLowerCase();
+function coverHTML(b){return b.cover?`<div class="cover" style="background-image:url(${b.cover})"></div>`:`<div class="cover" style="background:${colors[(b.title.length)%6]}">${esc(b.title)}</div>`}
+// ---------- library ----------
+async function lib(){
+ const bs=await all('books');const q=(window._lq||'').toLowerCase();
+ const list=bs.filter(b=>(b.title+b.author+b.tags.join(' ')).toLowerCase().includes(q)).sort((a,b)=>b.added-a.added);
+ M.innerHTML=`<h2>Guardian's Library <span class="mut">(${bs.length} libro)</span></h2>
+ <div class="row"><input class="f" id="lq" placeholder="Hanapin ang title, author, o topic…" value="${esc(window._lq||'')}">
+ <button class="p" onclick="go('add')">➕ Magdagdag</button></div>
+ ${list.length?`<div class="grid" style="margin-top:14px">${list.map(b=>`<div class="book" data-id="${b.id}">${coverHTML(b)}<b>${esc(b.title)}</b><button data-dl="${b.id}">⬇️ Download</button><span class="mut">${esc(b.author||'Hindi kilala')} · ${b.fmt.toUpperCase()}</span>
+ <div style="background:var(--bd);border-radius:6px;height:6px"><div style="height:6px;border-radius:6px;background:var(--acc);width:${b.progress||0}%"></div></div>
+ <div>${b.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div></div>`).join('')}</div>`:`<div class="card">Wala pang libro. Pindutin ang <b>➕ Idagdag</b> para mag-upload ng EPUB, PDF, TXT, HTML, Markdown at iba pa.</div>`}`;
+ $('#lq').oninput=e=>{window._lq=e.target.value;lib();const i=$('#lq');i.focus();i.setSelectionRange(99,99)};
+ $('.grid')&&($('.grid').onclick=e=>{const d=e.target.closest('[data-dl]');if(d){e.stopPropagation();dlMenu(d.dataset.dl);return}const b=e.target.closest('.book');if(b)openBook(b.dataset.id)});
+}
+// ---------- add ----------
+function add(){
+ M.innerHTML=`<h2>Magdagdag ng Libro</h2><div class="card"><p>Piliin ang mga file mula sa device mo. Lahat ng format ay pwede; ang EPUB, PDF, TXT, MD, HTML ay mababasa mismo sa app. Ang iba (DOCX, MOBI, CBZ, atbp.) ay maiimbak at mada-download muli.</p>
+ <input type="file" id="fi" multiple><div class="row" style="margin-top:10px"><input class="f" id="ftag" placeholder="Topic/tags (paghiwalayin ng kuwit)"></div>
+ <div id="drop" class="card" style="text-align:center;border:3px dashed var(--bd)">I-drag dito ang mga libro</div><div id="stat"></div></div>`;
+ const h=async fl=>{for(const f of fl){$('#stat').innerHTML+=`<div>⏳ ${esc(f.name)}</div>`;await addFile(f,$('#ftag').value.split(',').map(s=>s.trim()).filter(Boolean));$('#stat').innerHTML+=`<div>✅ ${esc(f.name)}</div>`}};
+ $('#fi').onchange=e=>h(e.target.files);
+ const d=$('#drop');d.ondragover=e=>e.preventDefault();d.ondrop=e=>{e.preventDefault();h(e.dataTransfer.files)};
+}
+async function addFile(f,tags=[],extra={}){
+ const b={id:uid(),title:f.name.replace(/\.[^.]+$/,''),author:'',fmt:fmtOf(f.name),blob:f,size:f.size,tags,added:Date.now(),progress:0,pos:null,...extra};
+ try{if(b.fmt=='epub'){const bk=ePub(await f.arrayBuffer());const m=await bk.loaded.metadata;b.title=m.title||b.title;b.author=m.creator||'';try{const u=await bk.coverUrl();if(u){const bl=await (await fetch(u)).blob();b.cover=await new Promise(R=>{const fr=new FileReader();fr.onload=()=>R(fr.result);fr.readAsDataURL(bl)})}}catch{}}
+ else if(b.fmt=='pdf'){const p=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;const i=await p.getMetadata().catch(()=>null);if(i?.info?.Title)b.title=i.info.Title;if(i?.info?.Author)b.author=i.info.Author}}catch(e){console.warn(e)}
+ await put('books',b);return b}
+// ---------- find online ----------
+function find(){
+ M.innerHTML=`<h2>Maghanap ng Libro sa Buong Mundo</h2><p class="mut">Gamit ang Open Library (milyun-milyong libro) at Project Gutenberg (libreng legal na ebook).</p>
+ <div class="row"><input class="f" id="fq" placeholder="Title, author, o paksa…"><button class="p" id="fgo">Hanapin</button></div><div id="fr"></div>`;
+ const run=async()=>{const q=$('#fq').value.trim();if(!q)return;$('#fr').innerHTML='Naghahanap…';
+  try{const [o,g]=await Promise.all([fetch('https://openlibrary.org/search.json?limit=12&q='+encodeURIComponent(q)).then(r=>r.json()),fetch('https://gutendex.com/books/?search='+encodeURIComponent(q)).then(r=>r.json()).catch(()=>({results:[]}))]);
+  window._o=o.docs;window._g=g.results;
+  $('#fr').innerHTML=`<h3>📖 Libreng ebook (Gutenberg)</h3>`+(g.results.slice(0,8).map((b,i)=>{const u=b.formats['application/epub+zip'];return `<div class="card"><b>${esc(b.title)}</b><br><span class="mut">${esc(b.authors.map(a=>a.name).join(', '))}</span><div class="row" style="margin-top:6px">${u?`<button class="p" onclick="dlG(${i})">⬇️ Idagdag sa Library</button>`:''}<a href="https://www.gutenberg.org/ebooks/${b.id}" target=_blank>Buksan</a></div></div>`}).join('')||'<p>Walang nahanap.</p>')+
+  `<h3>🌍 Open Library</h3>`+o.docs.map((b,i)=>`<div class="card"><b>${esc(b.title)}</b><br><span class="mut">${esc((b.author_name||[]).join(', '))} · ${b.first_publish_year||''} · ${(b.number_of_pages_median||'?')} pahina</span><div class="row" style="margin-top:6px"><button onclick="saveRecord(${i})">📌 I-save bilang record</button><a href="https://openlibrary.org${b.key}" target=_blank>Detalye</a></div></div>`).join('')}catch(e){$('#fr').innerHTML='Kailangan ng internet para dito.'}};
+ $('#fgo').onclick=run;$('#fq').onkeydown=e=>{if(e.key=='Enter')run()};
+}
+async function dlG(i){const b=window._g[i];const r=await fetch(b.formats['application/epub+zip']);const bl=await r.blob();const f=new File([bl],b.title+'.epub');const x=await addFile(f,['Gutenberg']);x.author=b.authors.map(a=>a.name).join(', ');x.title=b.title;await put('books',x);alert('Naidagdag na sa Library!')}
+async function saveRecord(i){const b=window._o[i];await put('books',{id:uid(),title:b.title,author:(b.author_name||[]).join(', '),fmt:'record',blob:null,tags:['Record'],added:Date.now(),progress:0,cover:b.cover_i?`https://covers.openlibrary.org/b/id/${b.cover_i}-M.jpg`:null});alert('Na-save. Pwede mo nang lagyan ng notes at review.')}
+// ---------- global search ----------
+function search(){
+ M.innerHTML=`<h2>Search Lahat</h2><div class="row"><input class="f" id="sq" placeholder="Hanapin sa libro, notes, at cards…"></div><div id="sr"></div>`;
+ $('#sq').oninput=async e=>{const q=e.target.value.toLowerCase();if(q.length<2){$('#sr').innerHTML='';return}
+  const [b,n,c]=await Promise.all([all('books'),all('notes'),all('cards')]);
+  const bb=b.filter(x=>(x.title+x.author+x.tags).toLowerCase().includes(q)),nn=n.filter(x=>(x.text+x.quote+x.topic).toLowerCase().includes(q)),cc=c.filter(x=>(x.q+x.a).toLowerCase().includes(q));
+  $('#sr').innerHTML=`<h3>Libro (${bb.length})</h3>`+bb.map(x=>`<div class="card"><a href="#" onclick="openBook('${x.id}');return false">${esc(x.title)}</a></div>`).join('')+`<h3>Notes (${nn.length})</h3>`+nn.map(x=>`<div class="card">${esc(x.quote||'')}<br>${esc(x.text)}</div>`).join('')+`<h3>Cards (${cc.length})</h3>`+cc.map(x=>`<div class="card"><b>${esc(x.q)}</b><br>${esc(x.a)}</div>`).join('')}
+}
+// ---------- dictionary ----------
+async function lookupEn(w,box){
+ w=w.trim().split(/\s+/)[0].replace(/[^\p{L}'-]/gu,'');if(!w)return;box.innerHTML='Hinahanap…';
+ try{const r=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(w));if(!r.ok)throw 0;const d=await r.json();
+ box.innerHTML=d.slice(0,1).map(e=>`<h3>${esc(e.word)} <span class="mut">${esc(e.phonetic||'')}</span></h3>`+(e.phonetics.find(p=>p.audio)?`<audio controls src="${e.phonetics.find(p=>p.audio).audio}"></audio>`:'')+e.meanings.map(m=>`<p><i>${esc(m.partOfSpeech)}</i></p><ol>${m.definitions.slice(0,3).map(x=>`<li>${esc(x.definition)}${x.example?`<br><span class="mut">“${esc(x.example)}”</span>`:''}</li>`).join('')}</ol>`).join('')).join('')+
+ `<button onclick="cardFrom('${esc(w)}',this.previousElementSibling?.innerText||'')" id="dc">🃏 Gawing card</button>`;
+ window._lastDef=d[0].meanings.map(m=>m.partOfSpeech+': '+m.definitions[0].definition).join('\n');$('#dc').onclick=()=>cardFrom(w,window._lastDef)
+ }catch{box.innerHTML=`Walang nahanap na kahulugan. <a target=_blank href="https://en.wiktionary.org/wiki/${encodeURIComponent(w)}">Wiktionary</a> · <a target=_blank href="https://www.google.com/search?q=${encodeURIComponent(w+' meaning in Tagalog')}">Tagalog</a>`}
+}
+async function wiki(q,box){box.innerHTML='Nagre-research…';try{const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(q));const d=await r.json();box.innerHTML=`<h3>${esc(d.title)}</h3><p>${esc(d.extract||'Walang nahanap')}</p>${d.content_urls?`<a target=_blank href="${d.content_urls.desktop.page}">Wikipedia</a>`:''}`}catch{box.innerHTML='Walang nahanap.'}}
+function dict(){M.innerHTML=`<h2>Diksyunaryo at Research</h2><div class="row"><input class="f" id="dq" placeholder="Mag-type ng salita o paksa"><button class="p" id="dg">📖 Kahulugan</button><button id="dw">🌐 Research</button></div><div class="card" id="do">Mag-type ng salita.</div>`;
+ $('#dg').onclick=()=>lookup($('#dq').value,$('#do'));$('#dw').onclick=()=>wiki($('#dq').value,$('#do'));$('#dq').onkeydown=e=>{if(e.key=='Enter')lookup(e.target.value,$('#do'))}}
+async function cardFrom(q,a,bid){await put('cards',{id:uid(),q,a,bookId:bid||null,box:0,due:0,created:Date.now()});alert('Naidagdag sa Reviewer 🎓')}
+// ---------- notes ----------
+async function notes(){
+ const [n,b]=await Promise.all([all('notes'),all('books')]);const bm=Object.fromEntries(b.map(x=>[x.id,x]));
+ M.innerHTML=`<h2>Notes at Highlights (${n.length})</h2><div class="row"><button id="ex">⬇️ I-export (.md)</button></div>`+n.sort((a,b)=>b.created-a.created).map(x=>`<div class="card"><span class="mut">${esc(bm[x.bookId]?.title||'')} ${x.topic?`· <span class="tag">${esc(x.topic)}</span>`:''}</span>${x.quote?`<blockquote style="border-left:4px solid var(--acc);margin:6px 0;padding-left:10px">${esc(x.quote)}</blockquote>`:''}<p>${esc(x.text)}</p><button onclick="delN('${x.id}')">🗑️</button> <button onclick="cardFrom(${JSON.stringify(x.quote||x.text.slice(0,60)).replace(/"/g,'&quot;')},${JSON.stringify(x.text).replace(/"/g,'&quot;')},'${x.bookId}')">🃏 Card</button></div>`).join('');
+ $('#ex').onclick=()=>{const t=n.map(x=>`## ${bm[x.bookId]?.title||''}\n${x.quote?'> '+x.quote+'\n\n':''}${x.text}\n_Topic: ${x.topic||'-'}_\n`).join('\n');dl(new Blob([t],{type:'text/markdown'}),'guardians-notes.md')}}
+async function delN(id){await del('notes',id);notes()}
+const dl=(bl,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=n;a.click()};
+// ---------- topics ----------
+async function topics(){
+ const [b,n]=await Promise.all([all('books'),all('notes')]);const m={};
+ b.forEach(x=>x.tags.forEach(t=>(m[t]??={b:[],n:0}).b.push(x)));n.forEach(x=>x.topic&&((m[x.topic]??={b:[],n:0}).n++));
+ M.innerHTML=`<h2>Topics</h2>`+(Object.entries(m).map(([t,v])=>`<div class="card"><h3>🏷️ ${esc(t)} <span class="mut">${v.b.length} libro · ${v.n} notes</span></h3>${v.b.map(x=>`<a href="#" onclick="openBook('${x.id}');return false">${esc(x.title)}</a><br>`).join('')}</div>`).join('')||'<div class="card">Wala pang topic. Maglagay ng tags kapag nag-a-upload o sa notes.</div>')}
+// ---------- reviewer ----------
+async function rev(){
+ const c=(await all('cards')).filter(x=>x.due<=Date.now()).sort(()=>Math.random()-.5);const tot=(await all('cards')).length;
+ if(!c.length){M.innerHTML=`<h2>Reviewer</h2><div class="card">${tot?'🎉 Tapos na ang review ngayon! Bumalik mamaya.':'Wala pang cards. Mag-select ng teksto sa libro at pindutin ang 🃏 Card, o gawing card ang notes mo.'}</div><div class="card"><h3>Gumawa ng card</h3><input id="cq" placeholder="Tanong / salita"><br><br><textarea id="ca" placeholder="Sagot"></textarea><br><br><button class="p" id="cs">Idagdag</button></div>`;$('#cs').onclick=async()=>{if($('#cq').value){await cardFrom($('#cq').value,$('#ca').value);rev()}};return}
+ let i=0;const show=()=>{const x=c[i];M.innerHTML=`<h2>Reviewer <span class="mut">${i+1}/${c.length}</span></h2><div class="flash" id="fl">${esc(x.q)}<br><small class="mut">(pindutin para makita ang sagot)</small></div><div class="row hide" id="ans" style="margin-top:14px;justify-content:center"><button id="no">😕 Hindi ko alam</button><button id="hd">🤔 Medyo</button><button class="p" id="ok">😄 Alam ko!</button></div>`;
+  $('#fl').onclick=()=>{$('#fl').innerHTML=`<div>${esc(x.a||'(walang sagot)').replace(/\n/g,'<br>')}</div>`;$('#ans').classList.remove('hide')};
+  const nx=async v=>{x.box=v==2?Math.min(x.box+1,5):v==1?x.box:0;x.due=Date.now()+[0,1,3,7,14,30][x.box]*864e5*(v==0?0:1)+(v==0?6e4:0);await put('cards',x);++i<c.length?show():rev()};
+  $('#no').onclick=()=>nx(0);$('#hd').onclick=()=>nx(1);$('#ok').onclick=()=>nx(2)};show()}
+// ---------- reader ----------
+let curBk=null,cb=null,rend=null,pdf=null,sel='';const V=$('#view'),S=$('#side');let rfs=22;
+$('#rFup').onclick=()=>{rfs=Math.min(40,rfs+2);applyF()};$('#rFdn').onclick=()=>{rfs=Math.max(14,rfs-2);applyF()};
+const applyF=()=>{document.documentElement.style.setProperty('--rfs',rfs+'px');rend?.themes.fontSize(rfs+'px')};
+async function openBook0(id){
+ cb=await get('books',id);$('#reader').classList.add('open');$('#rTitle').textContent=cb.title;V.innerHTML='';S.classList.remove('open');rend=null;pdf=null;
+ if(cb.fmt=='epub'){V.innerHTML='<div id="epub"></div>';const bk=ePub(await cb.blob.arrayBuffer(),{openAs:'binary'});curBk=bk;rend=bk.renderTo('epub',{width:'100%',height:'100%',flow:'paginated',spread:'none'});
+  rend.themes.register('t',{body:{'font-family':'Georgia,serif','line-height':'1.7'}});rend.themes.select('t');applyF();themeEpub();
+  await rend.display(cb.pos||undefined);rend.on('selected',(c,ct)=>{sel=ct.window.getSelection().toString();showPop(null,ct)});
+  bk.ready.then(()=>bk.locations.generate(1200)).then(()=>{rend.on('relocated',l=>{cb.pos=l.start.cfi;cb.progress=Math.round(bk.locations.percentageFromCfi(l.start.cfi)*100);put('books',cb)})})}
+ else if(cb.fmt=='pdf'){pdf=await pdfjsLib.getDocument({data:await cb.blob.arrayBuffer()}).promise;cb.pg=cb.pg||1;drawPdf()}
+ else if(['txt','md','html','htm','xml','csv','json','log','rtf'].includes(cb.fmt)){let t=await cb.blob.text();if(cb.fmt.startsWith('htm'))t=new DOMParser().parseFromString(t,'text/html').body.innerText;V.innerHTML=`<div id="txt"></div>`;$('#txt').textContent=t;V.scrollTop=cb.pos||0;V.onscroll=()=>{cb.pos=V.scrollTop;cb.progress=Math.round(V.scrollTop/(V.scrollHeight-V.clientHeight||1)*100);put('books',cb)}}
+ else if(cb.fmt=='record'){V.innerHTML=`<div id="txt">Record lang ito (walang file). Gamitin ang Notes sa gilid para sa review mo.</div>`;panel('notes')}
+ else{V.innerHTML=`<div id="txt">Ang format na <b>.${esc(cb.fmt)}</b> ay naka-store pero hindi mababasa sa loob ng app.<br><br><button id="dlb">⬇️ I-download / Buksan sa ibang app</button></div>`;$('#dlb').onclick=()=>dl(cb.blob,cb.title+'.'+cb.fmt)}
+}
+async function drawPdf(){V.innerHTML='<div id="pv" style="padding:8px"></div>';const p=await pdf.getPage(cb.pg);const w=Math.min(V.clientWidth-20,900),vp0=p.getViewport({scale:1}),vp=p.getViewport({scale:w/vp0.width*(rfs/22)});
+ const d=document.createElement('div');d.className='pg';d.style.width=vp.width+'px';d.style.height=vp.height+'px';const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;d.appendChild(cv);const tl=document.createElement('div');tl.className='textLayer';d.appendChild(tl);$('#pv').appendChild(d);
+ await p.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;pdfjsLib.renderTextLayer({textContentSource:await p.getTextContent(),container:tl,viewport:vp,textDivs:[]});
+ $('#pv').insertAdjacentHTML('afterbegin',`<div class="row" style="justify-content:center"><span>Pahina <input type="number" id="pgn" style="width:90px" min="1" max="${pdf.numPages}" value="${cb.pg}"> / ${pdf.numPages}</span></div>`);$('#pgn').onchange=e=>{cb.pg=Math.max(1,Math.min(pdf.numPages,+e.target.value));drawPdf()};
+ cb.progress=Math.round(cb.pg/pdf.numPages*100);put('books',cb);V.scrollTop=0}
+$('#rNext').onclick=()=>{if(rend)rend.next();else if(pdf&&cb.pg<pdf.numPages){cb.pg++;drawPdf()}else V.scrollBy(0,V.clientHeight*.9)};
+$('#rPrev').onclick=()=>{if(rend)rend.prev();else if(pdf&&cb.pg>1){cb.pg--;drawPdf()}else V.scrollBy(0,-V.clientHeight*.9)};
+document.addEventListener('keydown',e=>{if(!$('#reader').classList.contains('open')||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key=='ArrowRight')$('#rNext').click();if(e.key=='ArrowLeft')$('#rPrev').click()});
+$('#rClose').onclick=()=>{$('#reader').classList.remove('open');rend?.destroy();go(cur)};
+// selection popup
+const pop=$('#pop');
+function showPop(e,ct){const s=ct?ct.window.getSelection():getSelection();sel=s.toString().trim();if(!sel){pop.classList.remove('show');return}
+ let r=s.getRangeAt(0).getBoundingClientRect();let x=r.left,y=r.top;if(ct){const f=ct.document.defaultView.frameElement.getBoundingClientRect();x+=f.left;y+=f.top}
+ pop.style.left=Math.max(8,Math.min(x,innerWidth-260))+'px';pop.style.top=Math.max(60,y-50)+'px';pop.classList.add('show')}
+V.addEventListener('mouseup',e=>setTimeout(()=>{if(!rend)showPop()},10));V.addEventListener('touchend',e=>setTimeout(()=>{if(!rend)showPop()},300));
+$('#pDef').onclick=()=>{panel('dict');$('#sdq').value=sel;lookup(sel,$('#sdo'));pop.classList.remove('show')};
+$('#pNote').onclick=()=>{panel('notes');$('#nq').value=sel;$('#nt').focus();pop.classList.remove('show')};
+$('#pCard').onclick=()=>{const q=prompt('Tanong/Salita para sa card:',sel.slice(0,80));if(q)cardFrom(q,sel,cb.id);pop.classList.remove('show')};
+// side panels
+document.querySelectorAll('#rbar [data-s]').forEach(b=>b.onclick=()=>panel(b.dataset.s));
+async function panel(k){S.classList.add('open');if(['toc','marks','hl','tr','xr','stats'].includes(k))return panel2(k);
+ if(k=='dict'){S.innerHTML=`<h3>📖 Diksyunaryo</h3><div class="row"><input class="f" id="sdq" placeholder="Salita"><button class="p" id="sdg">Go</button><button id="sdw">🌐</button></div><div id="sdo" class="card">Mag-select ng salita sa libro o mag-type.</div>`;$('#sdg').onclick=()=>lookup($('#sdq').value,$('#sdo'));$('#sdw').onclick=()=>wiki($('#sdq').value,$('#sdo'))}
+ if(k=='search'){S.innerHTML=`<h3>🔎 Hanap sa libro</h3><div class="row"><input class="f" id="bq" placeholder="Hanapin sa loob ng libro"><button class="p" id="bg">Go</button></div><div id="bo"></div>`;$('#bg').onclick=inBookX;$('#bq').onkeydown=e=>{if(e.key=='Enter')inBookX()};setTimeout(()=>$('#bq').focus(),50)}
+ if(k=='notes'){const n=(await all('notes')).filter(x=>x.bookId==cb.id);S.innerHTML=`<h3>📝 Notes</h3><textarea id="nq" rows="2" placeholder="Sipi (quote)"></textarea><br><br><textarea id="nt" rows="3" placeholder="Note mo…"></textarea><br><br><input id="ntp" placeholder="Topic"><br><br><button class="p" id="ns">💾 I-save</button><hr>`+n.map(x=>`<div class="card">${x.quote?`<i>“${esc(x.quote)}”</i><br>`:''}${esc(x.text)} ${x.topic?`<span class="tag">${esc(x.topic)}</span>`:''}<br><button onclick="delN2('${x.id}')">🗑️</button></div>`).join('');
+  $('#ns').onclick=async()=>{if(!$('#nt').value&&!$('#nq').value)return;await put('notes',{id:uid(),bookId:cb.id,quote:$('#nq').value,text:$('#nt').value,topic:$('#ntp').value,pos:cb.pos||cb.pg||0,created:Date.now()});panel('notes')}}}
+async function delN2(id){await del('notes',id);panel('notes')}
+async function inBook(){const q=$('#bq').value.trim().toLowerCase();const o=$('#bo');if(!q)return;o.innerHTML='Naghahanap…';let out=[];
+ if(cb.fmt=='epub'){const bk=curBk;for(const it of bk.spine.spineItems){try{await it.load(bk.load.bind(bk));const txt=it.document.body.innerText||it.document.body.textContent;let i=txt.toLowerCase().indexOf(q),n=0;while(i>=0&&n<5){const f=it.find?it.find(q):[];out.push({h:txt.slice(Math.max(0,i-40),i+80),cfi:f[n]?.cfi||it.href});i=txt.toLowerCase().indexOf(q,i+1);n++}it.unload()}catch{}}}
+ else if(pdf){for(let p=1;p<=pdf.numPages;p++){const t=(await(await pdf.getPage(p)).getTextContent()).items.map(x=>x.str).join(' ');let i=t.toLowerCase().indexOf(q);if(i>=0)out.push({h:t.slice(Math.max(0,i-40),i+80),p})}}
+ else{const t=$('#txt')?.textContent||'';let i=t.toLowerCase().indexOf(q),n=0;while(i>=0&&n<40){out.push({h:t.slice(Math.max(0,i-40),i+80),i});i=t.toLowerCase().indexOf(q,i+1);n++}}
+ window._res=out;o.innerHTML=`<p class="mut">${out.length} resulta</p>`+out.slice(0,80).map((r,k)=>`<div class="card" style="cursor:pointer" onclick="goRes(${k})">${r.p?`<b>p.${r.p}</b> `:''}…${esc(r.h)}…</div>`).join('')}
+function goRes(k){const r=window._res[k];if(rend)rend.display(r.cfi);else if(pdf){cb.pg=r.p;drawPdf()}else{const t=$('#txt');const h=t.textContent;V.scrollTop=r.i/h.length*(V.scrollHeight-V.clientHeight)}}
+
+// ===== Tagalog dictionary =====
+const TL=Object.fromEntries(`aso=dog;pusa=cat;bahay=house, home;tubig=water;kain=food, to eat;kumain=to eat;inom=to drink;uminom=to drink;libro=book;aklat=book;aklatan=library;basa=to read;magbasa=to read;sulat=writing, letter;magsulat=to write;aral=study, lesson;mag-aral=to study;guro=teacher;mag-aaral=student;paaralan=school;eskwela=school;kaibigan=friend;pamilya=family;ina=mother;ama=father;nanay=mother;tatay=father;kapatid=sibling;anak=child, son or daughter;lolo=grandfather;lola=grandmother;araw=sun, day;buwan=moon, month;bituin=star;langit=sky, heaven;lupa=earth, soil;dagat=sea;bundok=mountain;ilog=river;puno=tree, full;bulaklak=flower;hangin=wind, air;ulan=rain;init=heat;lamig=cold;liwanag=light;dilim=darkness;gabi=night, evening;umaga=morning;hapon=afternoon;tanghali=noon;ngayon=now, today;kahapon=yesterday;bukas=tomorrow, open;mahal=dear, expensive, love;pag-ibig=love;galit=anger;saya=joy, happiness;lungkot=sadness;takot=fear;pag-asa=hope;tiwala=trust;katapatan=honesty, loyalty;kalayaan=freedom;kapayapaan=peace;katotohanan=truth;kasinungalingan=lie;karunungan=wisdom;kaalaman=knowledge;kasaysayan=history;kultura=culture;wika=language;salita=word;kahulugan=meaning;tanong=question;sagot=answer;tama=correct, right;mali=wrong;mabuti=good;masama=bad;maganda=beautiful;pangit=ugly;malaki=big;maliit=small;mataas=tall, high;mababa=low;mabilis=fast;mabagal=slow;bago=new, before;luma=old (thing);matanda=old (person), elder;bata=child, young;malinis=clean;marumi=dirty;masarap=delicious;matamis=sweet;maasim=sour;maalat=salty;mapait=bitter;isa=one;dalawa=two;tatlo=three;apat=four;lima=five;anim=six;pito=seven;walo=eight;siyam=nine;sampu=ten;daan=road, path, hundred;libo=thousand;oo=yes;hindi=no, not;salamat=thank you;paalam=goodbye;kumusta=how are you;pasensya=patience, sorry;tulong=help;tumulong=to help;pera=money;salapi=money;trabaho=work, job;magtrabaho=to work;lakad=walk;maglakad=to walk;takbo=run;tumakbo=to run;tulog=sleep;matulog=to sleep;gising=awake;gumising=to wake up;isip=mind, thought;mag-isip=to think;alaala=memory;pangarap=dream, aspiration;panaginip=dream (in sleep);puso=heart;kamay=hand;paa=foot;mata=eye;tainga=ear;ilong=nose;bibig=mouth;ulo=head;buhok=hair;bayan=town, nation;lungsod=city;bansa=country;kalye=street;tulay=bridge;simbahan=church;palengke=market;tindahan=store;pagkain=food;kanin=cooked rice;bigas=uncooked rice;isda=fish;karne=meat;gulay=vegetable;prutas=fruit;gatas=milk;kape=coffee;asukal=sugar;asin=salt;lakas=strength;bayani=hero;kwento=story;tula=poem;awit=song;sayaw=dance;laro=game, play;kalikasan=nature;kapaligiran=environment;kabutihan=goodness;kasiyahan=happiness;pagsisikap=diligence, effort;tiyaga=perseverance;pagbabago=change;kinabukasan=future;nakaraan=past;kasalukuyan=present;pag-unawa=understanding;unawain=to understand;alamin=to find out, to know;alam=know;kilala=known;hanapin=to look for;hanap=search;bilang=number, count;kabanata=chapter;pahina=page;pamagat=title;may-akda=author;manunulat=writer;mambabasa=reader;buod=summary;paksa=topic, subject;tala=note;talaan=list, record;pagsusuri=review, analysis;suriin=to examine;balikan=to revisit;magsanay=to practice;pagsasanay=practice, exercise;pagsusulit=exam;marka=grade, mark`.split(';').map(s=>s.split('=')).filter(x=>x[1]).map(x=>[x[0].trim().toLowerCase(),x[1].trim()]));
+const custom=()=>JSON.parse(localStorage.custom||'{}');
+const strip=t=>new DOMParser().parseFromString(t,'text/html').body.textContent;
+function tlLocal(w){const k=w.toLowerCase(),A={...TL,...custom()},o=[];if(A[k])o.push([k,A[k]]);
+ for(const [t,m] of Object.entries(A))if(t!=k&&m.toLowerCase().split(/[,;] */).some(x=>x.replace(/^to /,'').replace(/\(.*\)/,'').trim()==k))o.push([t,m]);return o}
+async function lookup(w,box,mode){mode=mode||window._dm||'auto';w=(w||'').trim().split(/\s+/)[0].replace(/[^\p{L}'-]/gu,'');if(!w)return;
+ if(mode=='en')return lookupEn(w,box);box.innerHTML='Hinahanap…';
+ const loc=tlLocal(w);let out=loc.length?`<h3>🇵🇭 ${esc(w)}</h3>`+loc.map(([t,m])=>`<p><b>${esc(t)}</b> — ${esc(m)}</p>`).join(''):'';
+ try{const r=await fetch('https://en.wiktionary.org/api/rest_v1/page/definition/'+encodeURIComponent(w.toLowerCase()));if(r.ok){const d=await r.json();(d.tl||[]).slice(0,4).forEach(e=>{out+=`<p><i>${esc(e.partOfSpeech)}</i> <span class="mut">(Wiktionary)</span></p><ol>${e.definitions.slice(0,3).map(x=>`<li>${esc(strip(x.definition))}</li>`).join('')}</ol>`})}}catch{}
+ if(out){box.innerHTML=out+`<button id="dc2">🃏 Gawing card</button>`;$('#dc2').onclick=()=>cardFrom(w,box.innerText.replace(/🃏.*/,'').slice(0,400));return}
+ if(mode=='auto')return lookupEn(w,box);box.innerHTML='Walang nahanap. Idagdag ito sa sarili mong diksyunaryo sa tab na 📖.'}
+function dict(){M.innerHTML=`<h2>Diksyunaryo at Research</h2><div class="row"><select id="dm" style="width:auto"><option value="auto">Auto (Tagalog + English)</option><option value="tl">Tagalog ⇄ English</option><option value="en">English</option></select><input class="f" id="dq" placeholder="Mag-type ng salita o paksa"><button class="p" id="dg">📖 Kahulugan</button><button id="dw">🌐 Research</button></div><div class="card" id="do">Mag-type ng salita. Halimbawa: <b>pag-asa</b>, <b>kalayaan</b>, <b>wisdom</b>.</div>
+ <div class="card"><h3>➕ Sariling salita (${Object.keys(custom()).length})</h3><div class="row"><input class="f" id="cw" placeholder="Salita"><input class="f" id="cm" placeholder="Kahulugan"><button id="cadd">Idagdag</button></div></div>`;
+ $('#dm').value=window._dm||'auto';$('#dm').onchange=e=>window._dm=e.target.value;
+ const g=()=>lookup($('#dq').value,$('#do'),$('#dm').value);$('#dg').onclick=g;$('#dq').onkeydown=e=>{if(e.key=='Enter')g()};$('#dw').onclick=()=>wiki($('#dq').value,$('#do'));
+ $('#cadd').onclick=()=>{const w=$('#cw').value.trim().toLowerCase(),m=$('#cm').value.trim();if(!w||!m)return;const c=custom();c[w]=m;localStorage.custom=JSON.stringify(c);dict()}}
+async function seed(){if(localStorage.seeded)return;localStorage.seeded=1;if((await all('books')).length)return;
+ const f=new File([`Maligayang pagdating sa Guardian's Library!
+
+1. Idagdag: pindutin ang "Idagdag" at piliin ang EPUB, PDF, TXT, MD o HTML.
+2. Maghanap ng Libro: kumuha ng libreng ebook mula sa Project Gutenberg.
+3. Basahin: buksan ang libro. Piliin ang salita para sa kahulugan, note o card.
+4. Diksyunaryo: may Tagalog at English, at pwede kang magdagdag ng sarili mong salita.
+5. Reviewer: i-review ang mga card, at babalik ang mga ito sa tamang panahon.
+6. Backup/Export: i-save ang buong library sa Google Drive o i-download bilang ZIP.
+
+Ang teksto na ito ay sample. Pwede mo itong burahin kapag handa ka na.`],'Gabay sa Guardians Library.txt',{type:'text/plain'});await addFile(f,['Gabay'])}
+const stat=t=>{const s=$('#cst');if(s)s.innerHTML=t};
+async function buildBackup(){const z=new JSZip(),[b,n,c]=await Promise.all([all('books'),all('notes'),all('cards')]);
+ const meta=b.map(x=>{const {blob,...r}=x;if(blob)z.file('books/'+x.id+'.'+x.fmt,blob);return r});
+ z.file('data.json',JSON.stringify({app:'guardians-library',v:1,date:new Date().toISOString(),books:meta,notes:n,cards:c,custom:custom()}));
+ return z.generateAsync({type:'blob',compression:'STORE'},m=>stat('📦 Gumagawa ng backup… '+Math.round(m.percent)+'%'))}
+async function restoreBackup(blob){const z=await JSZip.loadAsync(blob),d=JSON.parse(await z.file('data.json').async('string'));
+ for(const b of d.books){const f=z.file('books/'+b.id+'.'+b.fmt);if(f)b.blob=new Blob([await f.async('arraybuffer')]);await put('books',b)}
+ for(const n of d.notes)await put('notes',n);for(const c of d.cards)await put('cards',c);
+ localStorage.custom=JSON.stringify({...custom(),...(d.custom||{})});return d.books.length}
+let tok=null;
+const gis=()=>new Promise((res,rej)=>{if(window.google?.accounts?.oauth2)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=res;s.onerror=()=>rej('Walang internet.');document.head.appendChild(s)});
+async function driveAuth(){const id=(localStorage.cid||'').trim();if(!id)throw 'Ilagay muna ang Google Client ID.';await gis();
+ return new Promise((res,rej)=>google.accounts.oauth2.initTokenClient({client_id:id,scope:'https://www.googleapis.com/auth/drive.appdata',callback:r=>r.access_token?(tok=r.access_token,res()):rej(r.error||'Hindi naka-login')}).requestAccessToken())}
+const dh=()=>({Authorization:'Bearer '+tok});
+async function driveFind(){const r=await fetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id,modifiedTime)&q='+encodeURIComponent("name='guardians-backup.zip'"),{headers:dh()});if(!r.ok)throw await r.text();return (await r.json()).files?.[0]}
+async function driveUp(blob){const ex=await driveFind(),bd='gl'+uid(),meta=JSON.stringify(ex?{}:{name:'guardians-backup.zip',parents:['appDataFolder']});
+ const body=new Blob([`--${bd}\r\nContent-Type: application/json\r\n\r\n${meta}\r\n--${bd}\r\nContent-Type: application/zip\r\n\r\n`,blob,`\r\n--${bd}--`]);
+ const r=await fetch(ex?`https://www.googleapis.com/upload/drive/v3/files/${ex.id}?uploadType=multipart`:'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:ex?'PATCH':'POST',headers:{...dh(),'Content-Type':'multipart/related; boundary='+bd},body});if(!r.ok)throw await r.text()}
+async function driveDown(){const f=await driveFind();if(!f)throw 'Walang backup sa Google Drive.';const r=await fetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`,{headers:dh()});if(!r.ok)throw await r.text();return r.blob()}
+function cloud(){
+ M.innerHTML=`<h2>☁️ Backup at Export</h2><div id="cst" class="card">Handa.</div>
+ <div class="card"><h3>💾 I-export ang buong library</h3><p class="mut">ZIP na may lahat ng libro, notes, cards at sariling salita.</p><div class="row"><button class="p" id="eZip">⬇️ I-export (ZIP)</button><button id="eCsv">📄 Listahan ng libro (CSV)</button><button id="eMd">📝 Notes (Markdown)</button><button id="eJson">🧾 Data (JSON)</button></div></div>
+ <div class="card"><h3>📥 I-import / ibalik</h3><input type="file" id="iZip" accept=".zip"></div>
+ <div class="card"><h3>☁️ Google Drive backup</h3><p class="mut">Pribado ito: sa app-data folder mo sa Drive lang nase-save. Ilagay ang Google OAuth Client ID (tingnan ang README).</p>
+ <input id="cid" placeholder="Google Client ID (xxxx.apps.googleusercontent.com)" value="${esc(localStorage.cid||'')}"><div class="row" style="margin-top:8px"><button class="p" id="dUp">☁️ I-backup ngayon</button><button id="dDown">⬇️ Ibalik mula sa Drive</button></div><p class="mut">Huling backup: ${esc(localStorage.lastBk||'wala pa')}</p></div>
+ <div class="card"><h3>📱 Lipat-device</h3><p class="mut">I-export ang ZIP, i-upload sa Google Drive/OneDrive, tapos i-import sa kabilang device.</p></div>`;
+ const run=async(f)=>{try{await f()}catch(e){stat('❌ '+esc(typeof e=='string'?e:e.message||JSON.stringify(e)))}};
+ $('#eZip').onclick=()=>run(async()=>{dl(await buildBackup(),'guardians-library-'+new Date().toISOString().slice(0,10)+'.zip');stat('✅ Na-export na.')});
+ $('#eCsv').onclick=()=>run(async()=>{const b=await all('books');const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';dl(new Blob(['\ufeff'+['Title,Author,Format,Tags,Progress,Added'].concat(b.map(x=>[x.title,x.author,x.fmt,x.tags.join('; '),x.progress||0,new Date(x.added).toISOString()].map(q).join(','))).join('\n')],{type:'text/csv'}),'library.csv')});
+ $('#eMd').onclick=()=>run(async()=>{const [n,b]=await Promise.all([all('notes'),all('books')]),m=Object.fromEntries(b.map(x=>[x.id,x.title]));dl(new Blob([n.map(x=>`## ${m[x.bookId]||''}\n${x.quote?'> '+x.quote+'\n\n':''}${x.text}\n_Topic: ${x.topic||'-'}_\n`).join('\n')],{type:'text/markdown'}),'notes.md')});
+ $('#eJson').onclick=()=>run(async()=>{const b=(await all('books')).map(({blob,...r})=>r);dl(new Blob([JSON.stringify({books:b,notes:await all('notes'),cards:await all('cards'),custom:custom()},null,1)],{type:'application/json'}),'library-data.json')});
+ $('#iZip').onchange=e=>run(async()=>{stat('⏳ Ini-import…');const n=await restoreBackup(e.target.files[0]);stat('✅ Naibalik ang '+n+' libro.')});
+ $('#cid').onchange=e=>localStorage.cid=e.target.value.trim();
+ $('#dUp').onclick=()=>run(async()=>{localStorage.cid=$('#cid').value.trim();stat('🔑 Nagla-login…');await driveAuth();const b=await buildBackup();stat('☁️ Ina-upload…');await driveUp(b);localStorage.lastBk=new Date().toLocaleString();stat('✅ Na-backup sa Google Drive.')});
+ $('#dDown').onclick=()=>run(async()=>{if(!confirm('Ibalik ang backup mula sa Drive?'))return;localStorage.cid=$('#cid').value.trim();await driveAuth();stat('⬇️ Dina-download…');const n=await restoreBackup(await driveDown());stat('✅ Naibalik ang '+n+' libro.')});
+}
+
+
+// ===== Global book search v2 =====
+const fetchT=async(u,ms=15000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return r}finally{clearTimeout(t)}};
+const SRC={
+ ol:['Open Library',async q=>(await(await fetchT('https://openlibrary.org/search.json?limit=12&fields=key,title,author_name,cover_i,first_publish_year&q='+encodeURIComponent(q))).json()).docs.map(b=>({title:b.title,author:(b.author_name||[]).join(', '),year:b.first_publish_year,cover:b.cover_i?`https://covers.openlibrary.org/b/id/${b.cover_i}-M.jpg`:'',link:'https://openlibrary.org'+b.key}))],
+ gb:['Google Books',async q=>((await(await fetchT('https://www.googleapis.com/books/v1/volumes?maxResults=12&q='+encodeURIComponent(q))).json()).items||[]).map(b=>({title:b.volumeInfo.title,author:(b.volumeInfo.authors||[]).join(', '),year:(b.volumeInfo.publishedDate||'').slice(0,4),cover:(b.volumeInfo.imageLinks?.thumbnail||'').replace('http:','https:'),link:b.volumeInfo.infoLink,desc:b.volumeInfo.description}))],
+ gt:['Project Gutenberg (libre)',async q=>((await(await fetchT('https://gutendex.com/books/?search='+encodeURIComponent(q))).json()).results||[]).slice(0,12).map(b=>({title:b.title,author:b.authors.map(a=>a.name).join(', '),cover:b.formats['image/jpeg']||'',link:'https://www.gutenberg.org/ebooks/'+b.id,file:b.formats['application/epub+zip'],ext:'epub'}))],
+ ia:['Internet Archive',async q=>((await(await fetchT('https://archive.org/advancedsearch.php?rows=12&output=json&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=year&q='+encodeURIComponent('('+q+') AND mediatype:texts'))).json()).response.docs).map(b=>({title:b.title,author:[].concat(b.creator||[]).join(', '),year:b.year,cover:`https://archive.org/services/img/${b.identifier}`,link:'https://archive.org/details/'+b.identifier}))]
+};
+function find(){
+ M.innerHTML=`<h2>🌍 Maghanap ng Libro sa Buong Mundo</h2><p class="mut">Pumili ng pagkukunan. Lahat ay legal na library at catalog.</p>
+ <div class="row"><input class="f" id="fq" placeholder="Title, author, o paksa…"><button class="p" id="fgo">🔎 Hanapin</button></div>
+ <div class="src">${Object.entries(SRC).map(([k,v])=>`<label><input type="checkbox" class="sk" value="${k}" checked> ${v[0]}</label>`).join('')}</div>
+ <div class="card"><b>Mga website:</b> <a target="_blank" href="https://openlibrary.org">Open Library</a> · <a target="_blank" href="https://archive.org">Internet Archive</a> · <a target="_blank" href="https://www.gutenberg.org">Gutenberg</a> · <a target="_blank" href="https://standardebooks.org">Standard Ebooks</a> · <a target="_blank" href="https://books.google.com">Google Books</a> · <a target="_blank" href="https://wikisource.org">Wikisource</a></div><div id="fr"></div>`;
+ const run=async()=>{const q=$('#fq').value.trim();if(!q)return;const ks=[...document.querySelectorAll('.sk:checked')].map(x=>x.value);window._fr=[];
+  $('#fr').innerHTML='⏳ Naghahanap…';const out=await Promise.allSettled(ks.map(k=>SRC[k][1](q)));let html='';
+  out.forEach((o,i)=>{const n=SRC[ks[i]][0];html+=`<h3>${esc(n)}</h3>`;
+   if(o.status=='rejected'){html+=`<div class="card">❌ Hindi maabot ang ${esc(n)} (${esc(o.reason?.message||o.reason)}). Subukan ulit o i-check ang internet.</div>`;return}
+   if(!o.value.length){html+='<div class="card">Walang nahanap.</div>';return}
+   html+=o.value.map(b=>{const idx=window._fr.push(b)-1;return `<div class="card res">${b.cover?`<img loading="lazy" src="${esc(b.cover)}" alt="" onerror="this.style.visibility='hidden'">`:''}<div class="f"><b>${esc(b.title)}</b><br><span class="mut">${esc(b.author||'')} ${b.year?'· '+esc(b.year):''}</span><div class="row" style="margin-top:6px">${b.file?`<button class="p" onclick="getFree(${idx})">⬇️ Idagdag sa Library</button>`:''}<button onclick="fmtModalIdx(${idx})">⬇️ Mga format</button><button onclick="saveRec(${idx})">📌 I-save</button><a target="_blank" href="${esc(b.link)}">Buksan</a></div></div></div>`}).join('')});
+  $('#fr').innerHTML=html};
+ $('#fgo').onclick=run;$('#fq').onkeydown=e=>{if(e.key=='Enter')run()};
+}
+async function getFree(i){const b=window._fr[i];try{const bl=await(await fetchT(b.file,60000)).blob();const x=await addFile(new File([bl],b.title+'.'+b.ext),['Libre']);x.title=b.title;x.author=b.author;await put('books',x);alert('✅ Naidagdag na sa Library!')}catch{window.open(b.file,'_blank');alert('Hindi direktang ma-download dito. Binuksan ko ang file sa bagong tab. I-save ito, tapos i-upload sa tab na ➕ Idagdag.')}}
+async function saveRec(i){const b=window._fr[i];await put('books',{id:uid(),title:b.title,author:b.author||'',fmt:'record',blob:null,tags:['Record'],added:Date.now(),progress:0,cover:b.cover||null,link:b.link});alert('📌 Na-save sa Library.')}
+
+
+// ===== Search v3: live, progressive, with fallbacks =====
+const viaProxy=u=>'https://corsproxy.io/?url='+encodeURIComponent(u);
+async function getJ(u){try{return await(await fetchT(u,12000)).json()}catch(e){return await(await fetchT(viaProxy(u),15000)).json()}}
+SRC.ol[1]=async q=>(await getJ('https://openlibrary.org/search.json?limit=12&fields=key,title,author_name,cover_i,first_publish_year&q='+encodeURIComponent(q))).docs.map(b=>({title:b.title,author:(b.author_name||[]).join(', '),year:b.first_publish_year,cover:b.cover_i?`https://covers.openlibrary.org/b/id/${b.cover_i}-M.jpg`:'',link:'https://openlibrary.org'+b.key}));
+SRC.gb[1]=async q=>((await getJ('https://www.googleapis.com/books/v1/volumes?maxResults=12&q='+encodeURIComponent(q))).items||[]).map(b=>({title:b.volumeInfo.title,author:(b.volumeInfo.authors||[]).join(', '),year:(b.volumeInfo.publishedDate||'').slice(0,4),cover:(b.volumeInfo.imageLinks?.thumbnail||'').replace('http:','https:'),link:b.volumeInfo.infoLink}));
+SRC.gt[1]=async q=>((await getJ('https://gutendex.com/books/?search='+encodeURIComponent(q))).results||[]).slice(0,12).map(b=>({title:b.title,author:b.authors.map(a=>a.name).join(', '),cover:b.formats['image/jpeg']||'',link:'https://www.gutenberg.org/ebooks/'+b.id,file:b.formats['application/epub+zip'],ext:'epub'}));
+SRC.ia[1]=async q=>(await getJ('https://archive.org/advancedsearch.php?rows=12&output=json&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=year&q='+encodeURIComponent('('+q+') AND mediatype:texts'))).response.docs.map(b=>({title:b.title,author:[].concat(b.creator||[]).join(', '),year:b.year,cover:`https://archive.org/services/img/${b.identifier}`,link:'https://archive.org/details/'+b.identifier}));
+function find(){
+ M.innerHTML=`<h2>🌍 Maghanap ng Libro sa Buong Mundo</h2><p class="mut">Mag-type lang. Kusang lalabas ang resulta habang nagta-type ka.</p>
+ <div class="row"><input class="f" id="fq" placeholder="Title, author, o paksa…" autocomplete="off" autofocus><button class="p" id="fgo">🔎 Hanapin</button></div>
+ <div class="src">${Object.entries(SRC).map(([k,v])=>`<label><input type="checkbox" class="sk" value="${k}" checked> ${v[0]}</label>`).join('')}</div><div id="fr"></div>`;
+ let tk=0,tm;
+ const run=async()=>{const q=$('#fq').value.trim();if(q.length<2){$('#fr').innerHTML='';return}const my=++tk;window._fr=[];const ks=[...document.querySelectorAll('.sk:checked')].map(x=>x.value);
+  const loc=(await all('books')).filter(b=>(b.title+b.author).toLowerCase().includes(q.toLowerCase()));if(my!=tk)return;
+  const eq=encodeURIComponent(q);
+  $('#fr').innerHTML=`<h3>🌐 Buksan sa website mismo (laging gumagana)</h3><div class="lnk"><a target="_blank" rel="noopener" href="https://openlibrary.org/search?q=${eq}">Open Library</a><a target="_blank" rel="noopener" href="https://archive.org/search?query=${eq}">Internet Archive</a><a target="_blank" rel="noopener" href="https://www.gutenberg.org/ebooks/search/?query=${eq}">Gutenberg</a><a target="_blank" rel="noopener" href="https://www.google.com/books?q=${eq}">Google Books</a><a target="_blank" rel="noopener" href="https://standardebooks.org/ebooks?query=${eq}">Standard Ebooks</a><a target="_blank" rel="noopener" href="https://wikisource.org/w/index.php?search=${eq}">Wikisource</a></div>`+
+  (loc.length?`<h3>📚 Nasa Library mo (${loc.length})</h3>`+loc.map(b=>`<div class="card"><a href="#" onclick="openBook('${b.id}');return false">${esc(b.title)}</a> <span class="mut">${esc(b.author||'')}</span></div>`).join(''):'')+ks.map(k=>`<h3>${esc(SRC[k][0])}</h3><div id="s_${k}" class="card">⏳ Naghahanap…</div>`).join('');
+  ks.forEach(async k=>{let html;try{const r=await SRC[k][1](q);html=r.length?r.map(b=>card(b,window._fr.push(b)-1)).join(''):'<div class="card">Walang nahanap.</div>'}catch(e){html=`<div class="card">❌ Hindi maabot ngayon (${esc(e.message||e)}). <a href="#" onclick="run_retry();return false">Subukan ulit</a> o gamitin ang mga link sa itaas.</div>`}
+   if(my==tk){const el=$('#s_'+k);if(el)el.outerHTML=`<div id="s_${k}">${html}</div>`}})};
+ window.run_retry=run;
+ $('#fgo').onclick=run;$('#fq').oninput=()=>{clearTimeout(tm);tm=setTimeout(run,450)};$('#fq').onkeydown=e=>{if(e.key=='Enter'){clearTimeout(tm);run()}};
+ document.querySelectorAll('.sk').forEach(c=>c.onchange=run);$('#fq').focus();
+}
+
+
+// ===== Offline catalog database =====
+const STARTER=`Pride and Prejudice|Jane Austen|1813|romance, england;Emma|Jane Austen|1815|romance;Sense and Sensibility|Jane Austen|1811|romance;Persuasion|Jane Austen|1817|romance;Jane Eyre|Charlotte Bronte|1847|gothic, romance;Wuthering Heights|Emily Bronte|1847|gothic;Great Expectations|Charles Dickens|1861|fiction;A Tale of Two Cities|Charles Dickens|1859|history, fiction;Oliver Twist|Charles Dickens|1838|fiction;David Copperfield|Charles Dickens|1850|fiction;A Christmas Carol|Charles Dickens|1843|fiction;Frankenstein|Mary Shelley|1818|science fiction, gothic;Dracula|Bram Stoker|1897|horror;The Picture of Dorian Gray|Oscar Wilde|1890|gothic;Moby Dick|Herman Melville|1851|adventure, sea;Alice's Adventures in Wonderland|Lewis Carroll|1865|children, fantasy;The Adventures of Sherlock Holmes|Arthur Conan Doyle|1892|mystery;Treasure Island|Robert Louis Stevenson|1883|adventure;The Jungle Book|Rudyard Kipling|1894|children;Peter Pan|J. M. Barrie|1911|children, fantasy;The Wonderful Wizard of Oz|L. Frank Baum|1900|children, fantasy;Little Women|Louisa May Alcott|1868|fiction;The Scarlet Letter|Nathaniel Hawthorne|1850|fiction;Walden|Henry David Thoreau|1854|nature, philosophy;Leaves of Grass|Walt Whitman|1855|poetry;Adventures of Huckleberry Finn|Mark Twain|1884|fiction;The Adventures of Tom Sawyer|Mark Twain|1876|fiction;On the Origin of Species|Charles Darwin|1859|science, biology;The Wealth of Nations|Adam Smith|1776|economics;The Communist Manifesto|Karl Marx|1848|politics;Beyond Good and Evil|Friedrich Nietzsche|1886|philosophy;Thus Spoke Zarathustra|Friedrich Nietzsche|1883|philosophy;Critique of Pure Reason|Immanuel Kant|1781|philosophy;Leviathan|Thomas Hobbes|1651|politics, philosophy;The Republic|Plato|-380|philosophy;Nicomachean Ethics|Aristotle|-340|philosophy, ethics;Meditations|Marcus Aurelius|180|philosophy, stoicism;The Prince|Niccolo Machiavelli|1532|politics;The Art of War|Sun Tzu|-500|military, strategy;Confessions|Augustine of Hippo|400|religion, philosophy;The Odyssey|Homer|-700|epic, poetry;The Iliad|Homer|-750|epic, poetry;The Aeneid|Virgil|-19|epic, poetry;The Divine Comedy|Dante Alighieri|1320|poetry, epic;Paradise Lost|John Milton|1667|poetry, epic;Hamlet|William Shakespeare|1603|drama;Romeo and Juliet|William Shakespeare|1597|drama;Macbeth|William Shakespeare|1623|drama;The Canterbury Tales|Geoffrey Chaucer|1400|poetry;Don Quixote|Miguel de Cervantes|1605|fiction;Crime and Punishment|Fyodor Dostoevsky|1866|fiction, russia;The Brothers Karamazov|Fyodor Dostoevsky|1880|fiction, russia;War and Peace|Leo Tolstoy|1869|fiction, history;Anna Karenina|Leo Tolstoy|1878|fiction, russia;Les Miserables|Victor Hugo|1862|fiction, france;The Count of Monte Cristo|Alexandre Dumas|1844|adventure;The Three Musketeers|Alexandre Dumas|1844|adventure;Madame Bovary|Gustave Flaubert|1857|fiction;Candide|Voltaire|1759|satire, philosophy;Gulliver's Travels|Jonathan Swift|1726|satire;Robinson Crusoe|Daniel Defoe|1719|adventure;The Time Machine|H. G. Wells|1895|science fiction;The War of the Worlds|H. G. Wells|1898|science fiction;Twenty Thousand Leagues Under the Sea|Jules Verne|1870|science fiction;Around the World in Eighty Days|Jules Verne|1873|adventure;The Call of the Wild|Jack London|1903|adventure;The Metamorphosis|Franz Kafka|1915|fiction;Heart of Darkness|Joseph Conrad|1899|fiction;Dubliners|James Joyce|1914|fiction;Ulysses|James Joyce|1922|fiction;Noli Me Tangere|Jose Rizal|1887|philippines, novel;El Filibusterismo|Jose Rizal|1891|philippines, novel;Mi Ultimo Adios|Jose Rizal|1896|philippines, poetry;Florante at Laura|Francisco Balagtas|1838|philippines, poetry, tagalog;Ang Dating Biblia|Various|1905|religion, tagalog;Aesop's Fables|Aesop|-600|fables, children;Grimms' Fairy Tales|Brothers Grimm|1812|fairy tales;The Arabian Nights|Various|1400|folk tales;The Decameron|Giovanni Boccaccio|1353|fiction;The Analects|Confucius|-479|philosophy;Tao Te Ching|Laozi|-400|philosophy;The Bhagavad Gita|Vyasa|-200|religion, philosophy`;
+async function seedCat(){if(localStorage.catSeed)return;localStorage.catSeed=1;const rs=STARTER.split(';').map(x=>x.split('|')).filter(x=>x.length>3).map(([t,a,y,s])=>mkRec({title:t,author:a,year:y,subjects:s,src:'starter'}));await putMany(rs)}
+const mkRec=o=>{const r={id:'c:'+(o.gid?'g'+o.gid:(o.title+'|'+(o.author||'')).toLowerCase().slice(0,120)),title:o.title||'',author:o.author||'',year:o.year||'',subjects:o.subjects||'',lang:o.lang||'',gid:o.gid||'',link:o.link||'',note:o.note||'',src:o.src||'cache'};r.s=(r.title+' '+r.author+' '+r.subjects+' '+r.year+' '+r.note).toLowerCase();return r};
+const putMany=rs=>new Promise((res,rej)=>{const t=db.transaction('catalog','readwrite'),o=t.objectStore('catalog');rs.forEach(r=>o.put(r));t.oncomplete=res;t.onerror=rej});
+const catCount=()=>tx('catalog','readonly',o=>o.count());
+function catSearch(q,limit=40){return new Promise(res=>{const out=[],w=q.toLowerCase().split(/\s+/).filter(Boolean);const r=db.transaction('catalog').objectStore('catalog').openCursor();r.onsuccess=()=>{const c=r.result;if(!c||out.length>=limit)return res(out);if(w.every(x=>c.value.s.includes(x)))out.push(c.value);c.continue()};r.onerror=()=>res(out)})}
+function* csvRows(t){let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){row.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;row.push(f);f='';yield row;row=[]}else f+=c}if(f||row.length){row.push(f);yield row}}
+async function importGutenberg(file,cb){const t=await file.text();const it=csvRows(t);const hd=it.next().value.map(x=>x.trim().toLowerCase());const ix=n=>hd.findIndex(x=>x.includes(n));
+ const iI=ix('text'),iT=ix('title'),iA=ix('author'),iS=ix('subject'),iL=ix('language'),iD=ix('issued'),iB=ix('bookshel');let buf=[],n=0;
+ for(const r of it){if(!r[iT])continue;buf.push(mkRec({gid:r[iI],title:r[iT].replace(/\s+/g,' '),author:r[iA],subjects:[r[iS],r[iB]].filter(Boolean).join('; '),lang:r[iL],year:(r[iD]||'').slice(0,4),src:'gutenberg',link:'https://www.gutenberg.org/ebooks/'+r[iI]}));
+  if(buf.length>=3000){await putMany(buf);n+=buf.length;buf=[];cb(n);await new Promise(r=>setTimeout(r))}}
+ if(buf.length){await putMany(buf);n+=buf.length}return n}
+const catCard=r=>`<div class="card"><b>${esc(r.title)}</b><br><span class="mut">${esc(r.author)} ${r.year?'· '+esc(r.year):''} ${r.lang?'· '+esc(r.lang):''}</span><br>${(r.subjects||'').split(/[;,]/).filter(Boolean).slice(0,5).map(s=>`<span class="tag">${esc(s.trim())}</span>`).join('')}${r.note?`<p class="mut">${esc(r.note)}</p>`:''}<div class="row" style="margin-top:6px">${r.link?`<a target="_blank" rel="noopener" href="${esc(r.link)}">Buksan/Kunin</a>`:`<a target="_blank" rel="noopener" href="https://www.gutenberg.org/ebooks/search/?query=${encodeURIComponent(r.title)}">Hanapin sa Gutenberg</a> <a target="_blank" rel="noopener" href="https://archive.org/search?query=${encodeURIComponent(r.title)}">Internet Archive</a>`}<button onclick="fmtModalCat('${esc(r.id).replace(/'/g,"\\'")}')">⬇️ Mga format</button><button onclick="catToLib('${esc(r.id).replace(/'/g,"\\'")}')">📌 Sa Library</button>${r.src=='manual'?`<button onclick="catDel('${esc(r.id).replace(/'/g,"\\'")}')">🗑️</button>`:''}</div></div>`;
+async function catToLib(id){const r=await get('catalog',id);await put('books',{id:uid(),title:r.title,author:r.author,fmt:'record',blob:null,tags:['Record'],added:Date.now(),progress:0,cover:null,link:r.link});alert('📌 Naidagdag sa Library.')}
+async function catDel(id){await del('catalog',id);db_()}
+async function dbTab(){
+ const n=await catCount();
+ M.innerHTML=`<h2>🗄️ Offline Database ng Libro</h2><div class="card">Naka-save sa device mo ang catalog na ito at gumagana kahit walang internet. <b>${n.toLocaleString()}</b> record ngayon. Awtomatikong nadadagdag dito ang bawat libro na lumalabas sa online search.</div>
+ <div class="row"><input class="f" id="cq" placeholder="Hanapin sa offline database…"></div><div id="cr"></div>
+ <div class="card"><h3>➕ Magdagdag ng sariling record (rare book, aklat sa bahay, atbp.)</h3><div class="row"><input class="f" id="mt" placeholder="Pamagat"><input class="f" id="ma" placeholder="May-akda"></div><br><div class="row"><input class="f" id="my" placeholder="Taon"><input class="f" id="ms" placeholder="Mga topic (kuwit)"></div><br><input id="ml" placeholder="Link o lokasyon (opsyonal)"><br><br><textarea id="mn" rows="2" placeholder="Tala (saan ito makikita, kondisyon, atbp.)"></textarea><br><br><button class="p" id="madd">Idagdag</button></div>
+ <div class="card"><h3>📥 Palakihin: Project Gutenberg catalog (~75,000 libro)</h3><p class="mut">1) I-download ang <a target="_blank" rel="noopener" href="https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv">pg_catalog.csv</a> mula sa Project Gutenberg. 2) Piliin ito dito.</p><input type="file" id="gcsv" accept=".csv"><div id="gst"></div></div>
+ <div class="card"><h3>💾 Import / Export</h3><div class="row"><button id="cex">⬇️ I-export (JSON)</button><button id="cexc">⬇️ I-export (CSV)</button><input type="file" id="cim" accept=".json"><button id="cclr">🗑️ Burahin lahat</button></div></div>`;
+ window.db_=dbTab;const sr=async()=>{const q=$('#cq').value.trim();if(q.length<2){$('#cr').innerHTML='';return}const r=await catSearch(q,60);$('#cr').innerHTML=r.length?r.map(catCard).join(''):'<div class="card">Walang nahanap.</div>'};
+ let tm;$('#cq').oninput=()=>{clearTimeout(tm);tm=setTimeout(sr,250)};
+ $('#madd').onclick=async()=>{if(!$('#mt').value.trim())return;const l=$('#ml').value.trim();await putMany([mkRec({title:$('#mt').value.trim(),author:$('#ma').value,year:$('#my').value,subjects:$('#ms').value,note:$('#mn').value+(l&&!/^https?:/.test(l)?' [Lokasyon: '+l+']':''),link:/^https?:/.test(l)?l:'',src:'manual'})]);dbTab()};
+ $('#gcsv').onchange=async e=>{try{$('#gst').textContent='⏳ Ini-import…';const k=await importGutenberg(e.target.files[0],c=>$('#gst').textContent='⏳ '+c.toLocaleString()+' na…');$('#gst').textContent='✅ Naidagdag ang '+k.toLocaleString()+' libro.';setTimeout(dbTab,1500)}catch(x){$('#gst').textContent='❌ '+x.message}};
+ $('#cex').onclick=async()=>dl(new Blob([JSON.stringify((await all('catalog')).map(({s,...r})=>r))],{type:'application/json'}),'catalog.json');
+ $('#cexc').onclick=async()=>{const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';dl(new Blob(['\ufeffTitle,Author,Year,Subjects,Language,Link,Note\n'+(await all('catalog')).map(r=>[r.title,r.author,r.year,r.subjects,r.lang,r.link,r.note].map(q).join(',')).join('\n')],{type:'text/csv'}),'catalog.csv')};
+ $('#cim').onchange=async e=>{const a=JSON.parse(await e.target.files[0].text());await putMany(a.map(mkRec));dbTab()};
+ $('#cclr').onclick=async()=>{if(confirm('Burahin ang buong offline database?')){await tx('catalog','readwrite',o=>o.clear());localStorage.removeItem('catSeed');dbTab()}};
+}
+// ===== Search v4 =====
+const errMsg=e=>{const m=String(e?.message||e);if(/401|403/.test(m))return 'Hinarang ng serbisyo ang request ('+m+')';if(/429/.test(m))return 'Masyadong maraming request, maghintay sandali';if(/abort/i.test(m))return 'Natagalan ang sagot';if(/Failed to fetch|NetworkError|Load failed/i.test(m))return 'Walang koneksyon o hinarang ng browser';return m};
+async function getJ(u){try{return await(await fetchT(u,12000)).json()}catch(e){if(/HTTP (429|5\d\d)|Failed|abort|Network|Load failed/i.test(String(e.message))){await new Promise(r=>setTimeout(r,1500));return await(await fetchT(u,15000)).json()}throw e}}
+const BADGE={public:'✅ Libreng mababasa',borrowable:'🔒 Hiraman lang (may account sa Internet Archive)',printdisabled:'♿ Limitado ang access',no_ebook:'📕 Walang ebook'};
+SRC.ol[1]=async q=>(await getJ('https://openlibrary.org/search.json?limit=15&fields=key,title,author_name,cover_i,first_publish_year,ia,ebook_access&q='+encodeURIComponent(q+(window._free?' ebook_access:public':'')))).docs.map(b=>{const ia=(b.ia||[])[0];return{title:b.title,author:(b.author_name||[]).join(', '),year:b.first_publish_year,cover:b.cover_i?`https://covers.openlibrary.org/b/id/${b.cover_i}-M.jpg`:'',link:ia?'https://archive.org/details/'+ia:'https://openlibrary.org'+b.key,badge:BADGE[b.ebook_access]||BADGE.no_ebook,file:b.ebook_access=='public'&&ia?`https://archive.org/download/${ia}/${ia}.pdf`:'',ext:'pdf'}});
+SRC.gb[1]=async q=>((await getJ('https://www.googleapis.com/books/v1/volumes?maxResults=15'+(window._free?'&filter=free-ebooks':'')+'&q='+encodeURIComponent(q))).items||[]).map(b=>({title:b.volumeInfo.title,author:(b.volumeInfo.authors||[]).join(', '),year:(b.volumeInfo.publishedDate||'').slice(0,4),cover:(b.volumeInfo.imageLinks?.thumbnail||'').replace('http:','https:'),link:b.volumeInfo.infoLink,badge:b.accessInfo?.viewability=='ALL_PAGES'?BADGE.public:'👁️ Preview lang'}));
+SRC.ia[1]=async q=>(await getJ('https://archive.org/advancedsearch.php?rows=15&output=json&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=year&q='+encodeURIComponent('('+q+') AND mediatype:texts'+(window._free?' AND NOT access-restricted-item:true':'')))).response.docs.map(b=>({title:b.title,author:[].concat(b.creator||[]).join(', '),year:b.year,cover:`https://archive.org/services/img/${b.identifier}`,link:'https://archive.org/details/'+b.identifier,badge:window._free?BADGE.public:''}));
+const cacheRes=rs=>putMany(rs.map(b=>mkRec({title:b.title,author:b.author,year:b.year,link:b.link,src:'cache'}))).catch(()=>{});
+const card=(b,idx)=>`<div class="card res">${b.cover?`<img loading="lazy" src="${esc(b.cover)}" alt="" onerror="this.style.visibility='hidden'">`:''}<div class="f"><b>${esc(b.title)}</b><br><span class="mut">${esc(b.author||'')} ${b.year?'· '+esc(b.year):''}</span>${b.badge?`<br><small>${b.badge}</small>`:''}<div class="row" style="margin-top:6px">${b.file?`<button class="p" onclick="getFree(${idx})">⬇️ Idagdag sa Library</button>`:''}<button onclick="saveRec(${idx})">📌 I-save</button><a target="_blank" rel="noopener" href="${esc(b.link)}">Buksan</a></div></div></div>`;
+function find(){
+ M.innerHTML=`<h2>🌍 Maghanap ng Libro sa Buong Mundo</h2><p class="mut">Mag-type lang. Lalabas muna ang offline database mo, at susunod ang mga online library.</p>
+ <div class="row"><input class="f" id="fq" placeholder="Title, author, o paksa…" autocomplete="off"><button class="p" id="fgo">🔎 Hanapin</button></div>
+ <div class="src"><label><input type="checkbox" id="freeOnly" ${window._free===false?'':'checked'}> Libreng mababasa lang</label>${Object.entries(SRC).map(([k,v])=>`<label><input type="checkbox" class="sk" value="${k}" checked> ${v[0]}</label>`).join('')}</div><div id="fr"></div>`;
+ let tk=0,tm;
+ const run=async()=>{const q=$('#fq').value.trim();if(q.length<2){$('#fr').innerHTML='';return}const my=++tk;window._fr=[];window._free=$('#freeOnly').checked;const ks=[...document.querySelectorAll('.sk:checked')].map(x=>x.value);
+  const [loc,cat]=await Promise.all([all('books').then(b=>b.filter(x=>(x.title+x.author).toLowerCase().includes(q.toLowerCase()))),catSearch(q,15)]);if(my!=tk)return;const eq=encodeURIComponent(q);
+  $('#fr').innerHTML=(loc.length?`<h3>📚 Nasa Library mo (${loc.length})</h3>`+loc.map(b=>`<div class="card"><a href="#" onclick="openBook('${b.id}');return false">${esc(b.title)}</a> <span class="mut">${esc(b.author||'')}</span></div>`).join(''):'')+
+  `<h3>🗄️ Offline database (${cat.length}${cat.length>=15?'+':''})</h3>`+(cat.length?cat.map(catCard).join(''):'<div class="card">Wala sa offline database.</div>')+
+  `<h3>🌐 Buksan sa website mismo</h3><div class="lnk"><a target="_blank" rel="noopener" href="https://openlibrary.org/search?q=${eq}">Open Library</a><a target="_blank" rel="noopener" href="https://archive.org/search?query=${eq}">Internet Archive</a><a target="_blank" rel="noopener" href="https://www.gutenberg.org/ebooks/search/?query=${eq}">Gutenberg</a><a target="_blank" rel="noopener" href="https://www.google.com/books?q=${eq}">Google Books</a><a target="_blank" rel="noopener" href="https://standardebooks.org/ebooks?query=${eq}">Standard Ebooks</a><a target="_blank" rel="noopener" href="https://wikisource.org/w/index.php?search=${eq}">Wikisource</a><a target="_blank" rel="noopener" href="https://www.worldcat.org/search?q=${eq}">WorldCat (aling library may hawak)</a></div>`+
+  ks.map(k=>`<h3>${esc(SRC[k][0])}</h3><div id="s_${k}" class="card">⏳ Naghahanap…</div>`).join('');
+  ks.forEach(async k=>{let html;try{const r=await SRC[k][1](q);cacheRes(r);html=r.length?r.map(b=>card(b,window._fr.push(b)-1)).join(''):`<div class="card">Walang nahanap${window._free?' na libreng bersyon. Alisin ang "Libreng mababasa lang" para makita ang mga rare o hiraman na libro.':'.'}</div>`}catch(e){html=`<div class="card">❌ ${esc(errMsg(e))}. <a href="#" onclick="run_retry();return false">Subukan ulit</a></div>`}
+   if(my==tk){const el=$('#s_'+k);if(el)el.outerHTML=`<div id="s_${k}">${html}</div>`}})};
+ window.run_retry=run;
+ $('#fgo').onclick=run;$('#fq').oninput=()=>{clearTimeout(tm);tm=setTimeout(run,450)};$('#fq').onkeydown=e=>{if(e.key=='Enter'){clearTimeout(tm);run()}};
+ document.querySelectorAll('.sk,#freeOnly').forEach(c=>c.onchange=run);$('#fq').focus();
+}
+
+
+// ===== Downloads, formats, record view, fallbacks =====
+function modal(html){let m=$('#fm');if(!m){m=document.createElement('div');m.id='fm';document.body.appendChild(m);m.onclick=e=>{if(e.target==m)m.style.display='none'}}m.innerHTML=`<div class="mbox"><button class="x" onclick="$('#fm').style.display='none'">✖</button>${html}</div>`;m.style.display='flex'}
+function fmtLinks(link,title){const L=[];let m;link=link||'';
+ if(m=link.match(/gutenberg\.org\/ebooks\/(\d+)/)){const b='https://www.gutenberg.org/ebooks/'+m[1];L.push(['📗 EPUB (may larawan)',b+'.epub.images'],['📗 EPUB (maliit)',b+'.epub.noimages'],['📘 Kindle (AZW3)',b+'.kf8.images'],['📘 MOBI',b+'.kindle.images'],['🌐 HTML',b+'.html.images'],['📄 TXT',b+'.txt.utf-8'])}
+ else if(m=link.match(/archive\.org\/details\/([^/?#]+)/)){const i=m[1],b='https://archive.org/download/'+i+'/'+i;L.push(['📕 PDF',b+'.pdf'],['📗 EPUB',b+'.epub'],['📄 TXT',b+'_djvu.txt'],['📁 Lahat ng file sa libro','https://archive.org/download/'+i+'/'])}
+ const q=encodeURIComponent(title||'');L.push(['🔎 Hanapin sa Gutenberg','https://www.gutenberg.org/ebooks/search/?query='+q],['🔎 Hanapin sa Internet Archive','https://archive.org/search?query='+q+'&sin=TXT'],['🔎 Standard Ebooks','https://standardebooks.org/ebooks?query='+q]);if(link)L.push(['🔗 Pahina ng libro',link]);return L}
+const upBox=()=>`<hr><p><b>Pagkatapos mag-download</b>, piliin ang file dito para mailagay sa Library:</p><input type="file" id="mf" multiple onchange="(async()=>{for(const f of this.files)await addFile(f,['Libre']);alert('✅ Naidagdag na sa Library!');$('#fm').style.display='none';go('lib')})()">`;
+function fmtModal(title,link){modal(`<h3>⬇️ ${esc(title)}</h3><p class="mut">Bubukas ang file sa bagong tab o kusang made-download. Hindi lahat ng format ay available para sa bawat libro.</p>`+fmtLinks(link,title).map(([l,u])=>`<a class="btn" target="_blank" rel="noopener" href="${esc(u)}" download>${l}</a>`).join('')+upBox())}
+const fmtModalIdx=i=>{const b=window._fr[i];fmtModal(b.title,b.link)};
+const fmtModalCat=async id=>{const r=await get('catalog',id);fmtModal(r.title,r.link)};
+async function extractText(b,prog){const f=b.blob;if(!f)return '';
+ if(['txt','md','csv','log','json','xml'].includes(b.fmt))return await f.text();
+ if(['html','htm'].includes(b.fmt))return new DOMParser().parseFromString(await f.text(),'text/html').body.textContent;
+ if(b.fmt=='epub'){const bk=ePub(await f.arrayBuffer(),{openAs:'binary'});await bk.ready;let t='';const items=bk.spine.spineItems;for(let i=0;i<items.length;i++){try{await items[i].load(bk.load.bind(bk));t+=(items[i].document.body.textContent||'').replace(/[ \t]+\n/g,'\n').trim()+'\n\n';items[i].unload()}catch{}prog&&prog(i/items.length)}return t}
+ if(b.fmt=='pdf'){const p=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let t='';for(let i=1;i<=p.numPages;i++){t+=(await(await p.getPage(i)).getTextContent()).items.map(x=>x.str).join(' ')+'\n\n';prog&&prog(i/p.numPages)}return t}
+ return ''}
+async function makeEpub(title,author,text){const z=new JSZip(),X=s=>esc(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,''),id='gl-'+uid();
+ z.file('mimetype','application/epub+zip',{compression:'STORE'});
+ z.file('META-INF/container.xml','<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+ const paras=text.split(/\n{2,}/).map(p=>'<p>'+X(p.trim()).replace(/\n/g,'<br/>')+'</p>').join('\n');
+ z.file('OEBPS/book.xhtml',`<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml"><head><title>${X(title)}</title></head><body><h1>${X(title)}</h1>${paras}</body></html>`);
+ z.file('OEBPS/toc.ncx',`<?xml version="1.0" encoding="utf-8"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${id}"/></head><docTitle><text>${X(title)}</text></docTitle><navMap><navPoint id="n1" playOrder="1"><navLabel><text>${X(title)}</text></navLabel><content src="book.xhtml"/></navPoint></navMap></ncx>`);
+ z.file('OEBPS/content.opf',`<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${X(title)}</dc:title><dc:creator>${X(author||'')}</dc:creator><dc:language>fil</dc:language><dc:identifier id="id">${id}</dc:identifier></metadata><manifest><item id="b" href="book.xhtml" media-type="application/xhtml+xml"/><item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/></manifest><spine toc="ncx"><itemref idref="b"/></spine></package>`);
+ return z.generateAsync({type:'blob',mimeType:'application/epub+zip'})}
+async function dlMenu(id){const b=await get('books',id||cb?.id);if(!b)return;
+ if(!b.blob){return fmtModal(b.title,b.link)}
+ modal(`<h3>⬇️ ${esc(b.title)}</h3><div id="dst" class="mut">Piliin ang format:</div><button class="btn" id="d0">📦 Orihinal (.${esc(b.fmt)}) — pareho sa na-upload</button><button class="btn" id="d1">📄 TXT (teksto lang)</button><button class="btn" id="d2">🌐 HTML</button><button class="btn" id="d3">📗 EPUB (ginawa mula sa teksto)</button><button class="btn" id="d4">📕 PDF (i-print → Save as PDF)</button>`);
+ const st=t=>$('#dst').textContent=t,name=b.title.replace(/[\\/:*?"<>|]/g,'_');
+ const T=async()=>{st('⏳ Kinukuha ang teksto…');const t=await extractText(b,p=>st('⏳ '+Math.round(p*100)+'%'));if(!t.trim()){st('❌ Walang mabasang teksto (posibleng scanned na PDF).');throw 0}st('✅ Handa');return t};
+ $('#d0').onclick=()=>dl(b.blob,name+'.'+b.fmt);
+ $('#d1').onclick=async()=>dl(new Blob([await T()],{type:'text/plain'}),name+'.txt');
+ $('#d2').onclick=async()=>{const t=await T();dl(new Blob([`<!DOCTYPE html><meta charset="utf-8"><title>${esc(b.title)}</title><body style="max-width:760px;margin:auto;font:20px/1.7 Georgia">${t.split(/\n{2,}/).map(p=>'<p>'+esc(p)+'</p>').join('')}`],{type:'text/html'}),name+'.html')};
+ $('#d3').onclick=async()=>dl(await makeEpub(b.title,b.author,await T()),name+'.epub');
+ $('#d4').onclick=async()=>{const t=await T();const w=window.open('','_blank');if(!w){st('❌ Pinigilan ng browser ang bagong window. Payagan ang pop-up.');return}w.document.write(`<title>${esc(b.title)}</title><body style="font:14pt/1.6 Georgia;white-space:pre-wrap">${esc(t)}`);w.document.close();w.focus();setTimeout(()=>w.print(),500)}}
+$('#rDl').onclick=()=>dlMenu();
+$('#rTx').onclick=async()=>{if(!cb?.blob)return;V.innerHTML='<div id="txt">⏳ Kinukuha ang teksto…</div>';rend=null;pdf=null;const t=await extractText(cb,p=>{$('#txt').textContent='⏳ '+Math.round(p*100)+'%'});$('#txt').textContent=t.trim()||'Walang mabasang teksto.'};
+async function openBook(id){
+ const b=await get('books',id);
+ if(b.fmt=='record'||!b.blob){cb=b;rend=null;pdf=null;$('#reader').classList.add('open');$('#rTitle').textContent=b.title;S.classList.remove('open');
+  V.innerHTML=`<div id="txt" style="white-space:normal"><h2>${esc(b.title)}</h2><p class="mut">${esc(b.author||'')}</p><div class="card">📌 Record pa lang ito, kaya wala pang laman. Kunin ang file sa ibaba, tapos ilagay dito.</div><h3>⬇️ Kunin ang libro</h3>${fmtLinks(b.link,b.title).map(([l,u])=>`<a class="btn" style="display:block;margin:6px 0;padding:11px 14px;border:2px solid var(--pri);border-radius:10px;text-decoration:none;color:var(--ink)" target="_blank" rel="noopener" href="${esc(u)}" download>${l}</a>`).join('')}<h3>📂 Ilagay ang na-download na file dito</h3><input type="file" id="attach"><p class="mut">Mapapalitan ng file ang record na ito at mababasa mo na.</p></div>`;
+  $('#attach').onchange=async e=>{const f=e.target.files[0];if(!f)return;b.blob=f;b.fmt=fmtOf(f.name);b.tags=b.tags.filter(t=>t!='Record');await put('books',b);openBook(id)};return}
+ try{await openBook0(id)}catch(e){V.innerHTML=`<div id="txt">⚠️ Hindi ma-render ang libro (${esc(e.message||e)}).<br><br>Pindutin ang <b>📃 Teksto</b> sa itaas para mabasa bilang teksto, o <b>⬇️ Download</b> para kunin ang file.</div>`}
+}
+
+
+// ===== Formatted reader (own EPUB/PDF/TXT/HTML parser) =====
+const sleep0=()=>new Promise(r=>setTimeout(r));
+function themeEpub(){if(!rend)return;const cs=getComputedStyle(document.body);rend.themes.override('color',cs.getPropertyValue('--ink').trim()||'#000');rend.themes.override('background',cs.getPropertyValue('--card').trim()||'#fff')}
+const OKT=new Set('p div h1 h2 h3 h4 h5 h6 blockquote ul ol li em i strong b br hr table thead tbody tr td th sup sub pre code span figure figcaption cite small dl dt dd u a section article nav'.split(' '));
+const DROP=new Set('script style link meta iframe object embed form input button head title svg video audio noscript'.split(' '));
+function cleanNode(n){let o='';for(const c of n.childNodes){if(c.nodeType==3)o+=esc(c.nodeValue);else if(c.nodeType==1){const t=c.tagName.toLowerCase();if(DROP.has(t))continue;
+ if(t=='img'){const s=c.getAttribute('data-src');if(s)o+=`<img src="${esc(s)}" alt="">`;continue}
+ if(t=='br'||t=='hr'){o+=`<${t}>`;continue}
+ const inner=cleanNode(c);if(!OKT.has(t)){o+=inner;continue}
+ if(t=='a'){const hf=c.getAttribute('href')||'';o+=/^https?:/i.test(hf)?`<a href="${esc(hf)}" target="_blank" rel="noopener">${inner}</a>`:inner;continue}
+ if(t=='nav'||t=='article'||t=='section'){o+=`<div>${inner}</div>`;continue}
+ o+=`<${t}>${inner}</${t}>`}}return o}
+const MIME={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',svg:'image/svg+xml'};
+async function epubHTML(f,prog){
+ const z=await JSZip.loadAsync(await f.arrayBuffer());
+ const rd=async p=>{const x=z.file(p)||z.file(decodeURIComponent(p));return x?await x.async('string'):null};
+ const res=(base,rel)=>decodeURIComponent(new URL(rel,'http://x/'+base).pathname.slice(1));
+ const cont=await rd('META-INF/container.xml');if(!cont)throw new Error('Sira o hindi wastong EPUB (walang container.xml)');
+ const opfPath=new DOMParser().parseFromString(cont,'text/xml').querySelector('rootfile').getAttribute('full-path');
+ const opf=new DOMParser().parseFromString(await rd(opfPath),'text/xml');const dir=opfPath.replace(/[^/]*$/,'');
+ const man={};opf.querySelectorAll('manifest > item').forEach(i=>man[i.getAttribute('id')]=i.getAttribute('href'));
+ let spine=[...opf.querySelectorAll('spine > itemref')].map(i=>man[i.getAttribute('idref')]).filter(Boolean);
+ if(!spine.length)spine=Object.values(man).filter(x=>/\.(x?html?)$/i.test(x));
+ let out='',n=0;
+ for(const href of spine){try{const path=res(dir,href.split('#')[0]),src=await rd(path);if(!src)continue;
+  const doc=new DOMParser().parseFromString(src,'text/html');const body=doc.body;if(!body)continue;
+  for(const im of [...body.querySelectorAll('img')]){const s=im.getAttribute('src');if(!s||/^(data:|https?:)/i.test(s)){if(s)im.setAttribute('data-src',s);continue}
+   try{const p=res(path.replace(/[^/]*$/,''),s.split('#')[0]),zf=z.file(p);if(zf){const ext=p.split('.').pop().toLowerCase();const bl=new Blob([await zf.async('arraybuffer')],{type:MIME[ext]||'image/jpeg'});im.setAttribute('data-src',URL.createObjectURL(bl))}}catch{}}
+  out+='<section>'+cleanNode(body)+'</section>'}catch(e){console.warn(e)}
+  prog&&prog(++n/spine.length);if(n%5==0)await sleep0()}
+ return out}
+async function pdfHTML(f,prog){const p=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let out='';
+ for(let i=1;i<=p.numPages;i++){const tc=await(await p.getPage(i)).getTextContent();const L=[];let cur='',ly=null,lh=10;
+  for(const it of tc.items){if(!it.str&&!it.hasEOL)continue;const y=it.transform[5],hh=it.height||Math.abs(it.transform[3])||10;
+   if(ly!==null&&Math.abs(y-ly)>hh*.5){L.push({t:cur.trim(),gap:Math.abs(ly-y),h:lh});cur=''}cur+=it.str;ly=y;lh=hh}
+  L.push({t:cur.trim(),gap:0,h:lh});let para='';const paras=[];
+  for(const l of L){if(!l.t){if(para){paras.push(para);para=''}continue}
+   para=para?(/[-‐]$/.test(para)&&/^[a-z]/.test(l.t)?para.slice(0,-1)+l.t:para+' '+l.t):l.t;
+   if(l.gap>l.h*1.7){paras.push(para);para=''}}
+  if(para)paras.push(para);out+=`<section>`+paras.map(t=>`<p>${esc(t)}</p>`).join('')+`</section>`;
+  prog&&prog(i/p.numPages);if(i%3==0)await sleep0()}
+ return out}
+function textHTML(t){return t.replace(/\r/g,'').split(/\n\s*\n/).map(p=>{p=p.trim();if(!p)return '';const ls=p.split('\n'),avg=p.length/ls.length;return '<p>'+(avg>45?esc(ls.map(x=>x.trim()).join(' ')):ls.map(x=>esc(x.trim())).join('<br>'))+'</p>'}).join('')}
+async function extractHTML(b,prog){const f=b.blob;
+ if(b.fmt=='epub')return epubHTML(f,prog);if(b.fmt=='pdf')return pdfHTML(f,prog);
+ if(['html','htm'].includes(b.fmt))return '<section>'+cleanNode(new DOMParser().parseFromString(await f.text(),'text/html').body)+'</section>';
+ if(b.fmt=='md'){return textHTML(await f.text())}
+ return textHTML(await f.text())}
+function htmlToText(html){const d=document.createElement('div');d.innerHTML=html.replace(/<\/(p|div|h\d|li|tr|blockquote|section)>/gi,'$&\n\n').replace(/<br\s*\/?>/gi,'\n').replace(/<img[^>]*>/gi,'');return d.textContent.replace(/\n{3,}/g,'\n\n').trim()}
+async function extractText(b,prog){if(!b.blob)return '';if(['epub','pdf'].includes(b.fmt))return htmlToText(await extractHTML(b,prog));
+ if(['html','htm'].includes(b.fmt))return htmlToText(await extractHTML(b));return await b.blob.text()}
+function prepReader(b){$('#reader').classList.remove('ispdf');b.last=Date.now();put('books',b);cb=b;rend=null;pdf=null;$('#reader').classList.add('open');$('#rTitle').textContent=b.title;S.classList.remove('open');V.onscroll=null}
+async function showFormatted(b){prepReader(b);window._fm=true;V.scrollTop=0;V.innerHTML='<div id="rd"><p>⏳ Inihahanda ang libro…</p></div>';
+ let html;try{html=await extractHTML(b,p=>{const e=$('#rd');if(e&&!e.dataset.done)e.innerHTML='<p>⏳ Inihahanda ang libro… '+Math.round(p*100)+'%</p>'})}catch(e){$('#rd').innerHTML=`<p>⚠️ Hindi mabasa ang file: ${esc(e.message||e)}</p><p>Subukan ang <b>📖 Pahina</b> o <b>⬇️ Download</b>.</p>`;return}
+ if(!html||!html.replace(/<[^>]+>/g,'').trim()){$('#rd').innerHTML='<p>⚠️ Walang mabasang teksto sa file na ito. Kung scanned na PDF (larawan lang), gamitin ang <b>📖 Pahina</b>.</p>';return}
+ const rdv=$('#rd');rdv.dataset.done=1;rdv.innerHTML=html;window._words=(rdv.textContent.match(/\S+/g)||[]).length;applyHl();idxDom();setTimeout(fmFoot,100);
+ const hs=[...rdv.querySelectorAll('h1,h2,h3')].filter(x=>x.textContent.trim()).slice(0,400);hs.forEach((x,i)=>x.id='ch'+i);
+ if(hs.length>1){V.insertAdjacentHTML('afterbegin',`<div id="rbar2"><select id="chs"><option value="">📑 Mga kabanata (${hs.length})</option>${hs.map((x,i)=>`<option value="ch${i}">${esc(x.textContent.trim().slice(0,60))}</option>`).join('')}</select></div>`);$('#chs').onchange=e=>{const t=document.getElementById(e.target.value);t&&gotoEl(t)}}
+ const max=()=>Math.max(1,V.scrollHeight-V.clientHeight);window._keepf=b.spos||0;relayout();window._keepf=null;setTimeout(()=>{setFrac(b.spos||0);relayout();if(window._jump){const j=window._jump;window._jump=null;setTimeout(()=>jumpTo(j.q,j.n),150)}},120);setTimeout(relayout,800);let tm;
+ V.onscroll=()=>{clearTimeout(tm);tm=setTimeout(()=>{b.spos=getFrac();b.progress=Math.round(b.spos*100);put('books',b)},500)}}
+$('#rTx').onclick=()=>cb?.blob&&showFormatted(cb);
+$('#rPg').onclick=async()=>{if(cb?.fmt=='pdf')return openPdf(cb);if(!cb?.blob)return;window._fm=false;V.onscroll=null;try{await openBook0(cb.id)}catch(e){V.innerHTML='<div id="txt">⚠️ '+esc(e.message||e)+'</div>'}};
+function inBookX(){return window._fm?inBookF():inBook()}
+function inBookF(){const q=$('#bq').value.trim().toLowerCase(),o=$('#bo'),rdv=$('#rd');if(!q||!rdv)return;
+ const els=[...rdv.querySelectorAll('p,li,h1,h2,h3,h4,blockquote,td,pre')].filter(e=>e.textContent.toLowerCase().includes(q));window._hits=els;
+ o.innerHTML=`<p class="mut">${els.length} resulta</p>`+els.slice(0,100).map((e,i)=>{const t=e.textContent,k=t.toLowerCase().indexOf(q);return `<div class="card" style="cursor:pointer" onclick="goHit(${i})">…${esc(t.slice(Math.max(0,k-40),k+90))}…</div>`}).join('')}
+function goHit(i){const e=window._hits[i];document.querySelectorAll('#rd .hit').forEach(x=>x.classList.remove('hit'));e.classList.add('hit');e.scrollIntoView({block:'center'});if(innerWidth<700)S.classList.remove('open')}
+// openBook final
+async function openBook(id){
+ const b=await get('books',id);
+ if(b.fmt=='record'||!b.blob){window._fm=false;cb=b;rend=null;pdf=null;prepReader(b);
+  V.innerHTML=`<div id="txt" style="white-space:normal"><h2>${esc(b.title)}</h2><p class="mut">${esc(b.author||'')}</p><div class="card">📌 Record pa lang ito, kaya wala pang laman. Kunin ang file sa ibaba, tapos ilagay dito.</div><h3>⬇️ Kunin ang libro</h3>${fmtLinks(b.link,b.title).map(([l,u])=>`<a class="btn" style="display:block;margin:6px 0;padding:11px 14px;border:2px solid var(--pri);border-radius:10px;text-decoration:none;color:var(--ink)" target="_blank" rel="noopener" href="${esc(u)}" download>${l}</a>`).join('')}<h3>📂 Ilagay ang na-download na file dito</h3><input type="file" id="attach"><p class="mut">Mapapalitan ng file ang record na ito at mababasa mo na.</p></div>`;
+  $('#attach').onchange=async e=>{const f=e.target.files[0];if(!f)return;b.blob=f;b.fmt=fmtOf(f.name);b.tags=b.tags.filter(t=>t!='Record');await put('books',b);openBook(id)};return}
+ prepReader(b);
+ if(['epub','txt','md','html','htm','log','csv','xml','json','rtf'].includes(b.fmt))return showFormatted(b);
+ window._fm=false;
+ if(b.fmt=='pdf')return openPdf(b);
+ try{await openBook0(id)}catch(e){V.innerHTML=`<div id="txt">⚠️ Hindi ma-render ang libro (${esc(e.message||e)}).<br><br>Pindutin ang <b>📃 Teksto</b> sa itaas para mabasa bilang teksto, o <b>⬇️ Download</b> para kunin ang file.</div>`}
+}
+
+
+// ===== v9: delete, settings, bookmarks, TOC, highlight, PDF viewer =====
+window._sel=null;
+async function lib(){
+ const bs=await all('books'),q=(window._lq||'').toLowerCase(),sel=window._sel;
+ const list=bs.filter(b=>(b.title+b.author+b.tags.join(' ')).toLowerCase().includes(q)).sort((a,b)=>b.added-a.added);
+ M.innerHTML=`<h2>Guardian's Library <span class="mut">(${bs.length} libro)</span></h2>
+ <div class="row"><input class="f" id="lq" placeholder="Hanapin ang title, author, o topic…" value="${esc(window._lq||'')}"><button class="p" onclick="go('add')">➕ Magdagdag</button><button id="selBtn" class="${sel?'on':''}">${sel?'✖ Tapos':'☑️ Piliin'}</button></div>
+ ${sel?`<div class="row" style="margin-top:8px"><button id="selAll">Piliin lahat</button><button id="delSel" style="background:#b3261e;border-color:#b3261e;color:#fff">🗑️ Burahin ang napili (${sel.size})</button></div>`:''}
+ ${list.length?`<div class="grid" style="margin-top:14px">${list.map(b=>`<div class="book ${sel&&sel.has(b.id)?'picked':''}" data-id="${b.id}">${sel?`<input type="checkbox" ${sel.has(b.id)?'checked':''} style="width:24px;height:24px" tabindex="-1">`:''}${coverHTML(b)}<b>${esc(b.title)}</b><span class="mut">${esc(b.author||'Hindi kilala')} · ${esc(b.fmt).toUpperCase()}</span>
+ <div style="background:var(--bd);border-radius:6px;height:6px"><div style="height:6px;border-radius:6px;background:var(--acc);width:${b.progress||0}%"></div></div>
+ <div>${b.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+ <div class="row"><button data-dl="${b.id}" title="Download">⬇️</button><button data-del="${b.id}" title="Burahin">🗑️ Burahin</button></div></div>`).join('')}</div>`:`<div class="card">Wala pang libro. Pindutin ang <b>➕ Magdagdag</b>.</div>`}`;
+ $('#lq').oninput=e=>{window._lq=e.target.value;lib();const i=$('#lq');i.focus();i.setSelectionRange(99,99)};
+ $('#selBtn').onclick=()=>{window._sel=sel?null:new Set();lib()};
+ if(sel){$('#selAll').onclick=()=>{list.forEach(b=>sel.add(b.id));lib()};$('#delSel').onclick=()=>delBooks([...sel])}
+ const g=$('.grid');g&&(g.onclick=e=>{const d=e.target.closest('[data-dl]');if(d){dlMenu(d.dataset.dl);return}const x=e.target.closest('[data-del]');if(x){delBooks([x.dataset.del]);return}const b=e.target.closest('.book');if(!b)return;if(sel){sel.has(b.dataset.id)?sel.delete(b.dataset.id):sel.add(b.dataset.id);lib()}else openBook(b.dataset.id)});
+}
+async function delBooks(ids){if(!ids.length)return;if(!confirm(`Burahin ang ${ids.length} libro? Mabubura rin ang mga notes at cards nito. Hindi na ito maibabalik.`))return;
+ const [n,c]=await Promise.all([all('notes'),all('cards')]);for(const id of ids){await del('books',id);await del('texts',id)}for(const x of n)if(ids.includes(x.bookId))await del('notes',x.id);for(const x of c)if(ids.includes(x.bookId))await del('cards',x.id);window._sel=null;lib()}
+// reading settings
+const RS=Object.assign({ff:'Georgia,"Times New Roman",serif',lh:1.85,w:780,al:'left'},JSON.parse(localStorage.rs||'{}'));
+function applyRS(){const r=document.documentElement.style;r.setProperty('--rff',RS.ff);r.setProperty('--rlh',RS.lh);r.setProperty('--rw',RS.w+'px');r.setProperty('--ral',RS.al);localStorage.rs=JSON.stringify(RS)}applyRS();
+$('#rSet').onclick=()=>{modal(`<h3>Aa Ayos ng pagbasa</h3>
+ <div class="setrow"><label>Font</label><select id="sFf"><option value='Georgia,"Times New Roman",serif'>Georgia (serif)</option><option value='"Palatino Linotype",Palatino,serif'>Palatino</option><option value='system-ui,"Segoe UI",Roboto,sans-serif'>Sans-serif</option><option value='Verdana,Geneva,sans-serif'>Verdana (maluwag)</option><option value='"Courier New",monospace'>Monospace</option></select></div>
+ <div class="setrow"><label>Laki</label><input type="range" id="sFs" min="14" max="40" value="${rfs}"></div>
+ <div class="setrow"><label>Pagitan ng linya</label><input type="range" id="sLh" min="1.3" max="2.4" step="0.05" value="${RS.lh}"></div>
+ <div class="setrow"><label>Luwang ng text</label><input type="range" id="sW" min="420" max="1100" step="20" value="${RS.w}"></div>
+ <div class="setrow"><label>Pagkakahanay</label><select id="sAl"><option value="left">Kaliwa</option><option value="justify">Justify</option></select></div>
+ <div class="setrow"><label>Tema</label><select id="sTh">${themes.map((t,i)=>`<option value="${i}">${t[1]}</option>`).join('')}</select></div>
+ <button class="btn" id="sRs">↺ Ibalik sa default</button>`);
+ $('#sFf').value=RS.ff;$('#sAl').value=RS.al;$('#sTh').value=th;
+ $('#sFf').onchange=e=>{RS.ff=e.target.value;applyRS()};$('#sFs').oninput=e=>{rfs=+e.target.value;applyF()};$('#sLh').oninput=e=>{RS.lh=+e.target.value;applyRS()};$('#sW').oninput=e=>{RS.w=+e.target.value;applyRS()};$('#sAl').onchange=e=>{RS.al=e.target.value;applyRS()};$('#sTh').onchange=e=>{th=+e.target.value;setTh()};
+ $('#sRs').onclick=()=>{Object.assign(RS,{ff:'Georgia,"Times New Roman",serif',lh:1.85,w:780,al:'left'});rfs=22;applyF();applyRS();$('#fm').style.display='none'}};
+// footer
+function footMode(mn,mx,v,label){const s=$('#rseek');s.min=mn;s.max=mx;s.value=v;$('#rpct').textContent=label}
+function fmFoot(){if(!window._fm||pdf)return;const m=Math.max(1,V.scrollHeight-V.clientHeight),f=Math.min(1,V.scrollTop/m),left=Math.max(0,Math.round((1-f)*(window._words||0)/200));footMode(0,1000,Math.round(f*1000),Math.round(f*100)+'% · ~'+left+' min na lang')}
+V.addEventListener('scroll',()=>{if(pdf)pdfTrack();else fmFoot()},{passive:true});
+$('#rseek').oninput=e=>{const v=+e.target.value;if(pdf)pdfGoto(v);else if(window._fm)setFrac(v/1000)};
+$('#rClose').addEventListener('click',()=>{try{io&&io.disconnect()}catch{}pdf=null;window._fm=false;V.innerHTML=''});
+// TOC / bookmarks
+async function panel2a(k){
+ if(k=='toc'){S.innerHTML='<h3>📑 Mga kabanata</h3><div id="tocl">⏳</div>';const L=$('#tocl');
+  if(pdf){let o=null;try{o=await pdf.getOutline()}catch{}
+   if(o&&o.length){const items=[];const walk=async(a,d)=>{for(const it of a){let pg=null;try{const dest=typeof it.dest=='string'?await pdf.getDestination(it.dest):it.dest;if(dest)pg=(await pdf.getPageIndex(dest[0]))+1}catch{}items.push({t:it.title,pg,d});if(it.items&&it.items.length)await walk(it.items,d+1)}};await walk(o,0);
+    L.innerHTML=items.map(x=>`<div class="card" style="margin:4px 0;padding:8px;margin-left:${x.d*14}px;cursor:${x.pg?'pointer':'default'}" ${x.pg?`onclick="pdfGoto(${x.pg});if(innerWidth<700)S.classList.remove('open')"`:''}>${esc(x.t)} ${x.pg?`<span class="mut">p.${x.pg}</span>`:''}</div>`).join('')}
+   else L.innerHTML=`<p class="mut">Walang talaan ng kabanata ang PDF na ito. Pumunta sa pahina:</p><input type="number" id="gpg" min="1" max="${pdf.numPages}" placeholder="1–${pdf.numPages}"><br><br><button class="p" onclick="pdfGoto(+$('#gpg').value)">Punta</button>`;return}
+  const hs=[...document.querySelectorAll('#rd h1,#rd h2,#rd h3')].filter(x=>x.textContent.trim());
+  L.innerHTML=hs.length?hs.map((x,i)=>`<div class="card" style="margin:4px 0;padding:8px;cursor:pointer;margin-left:${(x.tagName[1]-1)*12}px" onclick="gotoEl(document.getElementById('ch${i}'));if(innerWidth<700)S.classList.remove('open')">${esc(x.textContent.trim().slice(0,80))}</div>`).join(''):'<p class="mut">Walang nakitang kabanata.</p>'}
+ if(k=='marks'){const ms=cb.marks||[];S.innerHTML=`<h3>🔖 Mga bookmark</h3><button class="p" id="addMk">➕ Bookmark dito</button><div style="margin-top:10px">${ms.map((m,i)=>`<div class="card" style="padding:8px;margin:6px 0"><div style="cursor:pointer" onclick="goMark(${i})"><b>${esc(m.label)}</b><br><span class="mut">${esc(m.snip||'')}</span></div><button onclick="delMark(${i})">🗑️</button></div>`).join('')||'<p class="mut">Wala pa.</p>'}</div>`;
+  $('#addMk').onclick=async()=>{let m;if(pdf)m={p:cb.pg||1,label:'Pahina '+(cb.pg||1)};else{const f=getFrac();const hs=[...document.querySelectorAll('#rd h1,#rd h2,#rd h3')].filter(beforeViewEnd);const el=[...document.querySelectorAll('#rd p')].find(atOrAfterView);m={f,label:Math.round(f*100)+'%'+(hs.length?' · '+hs[hs.length-1].textContent.trim().slice(0,40):''),snip:el?el.textContent.slice(0,70):''}}
+   m.t=Date.now();cb.marks=[...(cb.marks||[]),m];await put('books',cb);panel2('marks')}}}
+function goMark(i){const m=cb.marks[i];if(m.p)pdfGoto(m.p);else setFrac(m.f);if(innerWidth<700)S.classList.remove('open')}
+async function delMark(i){cb.marks.splice(i,1);await put('books',cb);panel2('marks')}
+// highlight
+$('#pHl').onclick=async()=>{const t=(sel||'').trim();if(!t||!cb)return;await put('notes',{id:uid(),bookId:cb.id,quote:t.slice(0,600),text:'',topic:'Highlight',pos:0,created:Date.now()});
+ if(window._fm){try{const s=getSelection();if(s.rangeCount){const m=document.createElement('mark');m.className='hl';s.getRangeAt(0).surroundContents(m)}}catch{}}getSelection().removeAllRanges();pop.classList.remove('show')};
+async function applyHl(){if(!cb||!window._fm)return;const rdv=$('#rd');if(!rdv)return;const ns=(await all('notes')).filter(n=>n.bookId==cb.id&&n.quote&&n.topic=='Highlight');
+ for(const n of ns){const w=document.createTreeWalker(rdv,NodeFilter.SHOW_TEXT);let t;while(t=w.nextNode()){const i=t.nodeValue.indexOf(n.quote);if(i>=0){try{const r=document.createRange();r.setStart(t,i);r.setEnd(t,i+n.quote.length);const m=document.createElement('mark');m.className='hl';r.surroundContents(m)}catch{}break}}}}
+// PDF continuous viewer
+let io=null,_pv=null;
+const pdfW=()=>Math.max(280,Math.min(V.clientWidth-24,1000));
+async function openPdf(b){prepReader(b);$('#reader').classList.add('ispdf');window._fm=false;V.scrollTop=0;V.innerHTML='<div id="pv"><p style="text-align:center">⏳ Binubuksan ang PDF…</p></div>';
+ try{pdf=await pdfjsLib.getDocument({data:await b.blob.arrayBuffer()}).promise;const p1=await pdf.getPage(1);_pv={base:p1.getViewport({scale:1}),zoom:+localStorage.pz||1};buildPdf();footMode(1,pdf.numPages,b.pg||1,'Pahina '+(b.pg||1)+' / '+pdf.numPages);setTimeout(()=>pdfGoto(b.pg||1),80)}
+ catch(e){pdf=null;V.innerHTML=`<div id="txt">⚠️ Hindi mabuksan ang PDF (${esc(e.message||e)}).<br><br>Subukan ang <b>📃 Teksto</b> o <b>⬇️ Download</b>.</div>`}}
+function buildPdf(){const pv=$('#pv');try{io&&io.disconnect()}catch{}pv.innerHTML='';const w=pdfW()*_pv.zoom,h=_pv.base.height*(w/_pv.base.width);
+ io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?renderPg(e.target):clearPg(e.target)),{root:V,rootMargin:'900px 0px'});
+ for(let i=1;i<=pdf.numPages;i++){const d=document.createElement('div');d.className='pg';d.dataset.p=i;d.style.width=w+'px';d.style.height=h+'px';pv.appendChild(d);io.observe(d)}}
+function clearPg(d){d._tok=null;d.innerHTML='';delete d.dataset.r}
+async function renderPg(d){if(d.dataset.r||!pdf)return;d.dataset.r=1;const tok=d._tok=Symbol();
+ try{const p=await pdf.getPage(+d.dataset.p);const w=pdfW()*_pv.zoom,vp=p.getViewport({scale:w/p.getViewport({scale:1}).width}),dpr=window.devicePixelRatio||1;
+  const cv=document.createElement('canvas');cv.width=Math.floor(vp.width*dpr);cv.height=Math.floor(vp.height*dpr);cv.style.width=vp.width+'px';cv.style.height=vp.height+'px';
+  await p.render({canvasContext:cv.getContext('2d'),viewport:vp,transform:dpr!=1?[dpr,0,0,dpr,0,0]:null}).promise;if(d._tok!==tok)return;
+  d.style.width=vp.width+'px';d.style.height=vp.height+'px';d.innerHTML='';d.appendChild(cv);
+  const tl=document.createElement('div');tl.className='textLayer';d.appendChild(tl);const tc=await p.getTextContent();if(d._tok!==tok)return;pdfjsLib.renderTextLayer({textContentSource:tc,container:tl,viewport:vp,textDivs:[]})}catch(e){console.warn(e)}}
+function pdfGoto(p){if(!pdf)return;p=Math.max(1,Math.min(pdf.numPages,Math.round(p)||1));const el=document.querySelector(`#pv .pg[data-p="${p}"]`);if(el){V.scrollTop=el.offsetTop-8;cb.pg=p;footMode(1,pdf.numPages,p,'Pahina '+p+' / '+pdf.numPages)}}
+function pdfTrack(){if(!pdf||!cb)return;const mid=V.scrollTop+V.clientHeight/3;let cur=1;for(const d of document.querySelectorAll('#pv .pg')){if(d.offsetTop<=mid)cur=+d.dataset.p;else break}
+ if(cur!=cb.pg){cb.pg=cur;clearTimeout(window._pt);window._pt=setTimeout(()=>{cb.progress=Math.round(cur/pdf.numPages*100);put('books',cb)},600)}footMode(1,pdf.numPages,cur,'Pahina '+cur+' / '+pdf.numPages)}
+const zoomPdf=d=>{if(!pdf)return;const cur=cb.pg||1;_pv.zoom=Math.max(.5,Math.min(3,_pv.zoom+d));localStorage.pz=_pv.zoom;buildPdf();setTimeout(()=>pdfGoto(cur),50)};
+$('#zIn').onclick=()=>zoomPdf(.25);$('#zOut').onclick=()=>zoomPdf(-.25);
+$('#rNext').onclick=()=>{if(rend)rend.next();else if(pdf)pdfGoto((cb.pg||1)+1);else V.scrollBy({top:V.clientHeight*.9,behavior:'smooth'})};
+$('#rPrev').onclick=()=>{if(rend)rend.prev();else if(pdf)pdfGoto((cb.pg||1)-1);else V.scrollBy({top:-V.clientHeight*.9,behavior:'smooth'})};
+function goRes(k){const r=window._res[k];if(rend)rend.display(r.cfi);else if(pdf){pdfGoto(r.p);if(innerWidth<700)S.classList.remove('open')}else{const t=$('#txt');if(t)V.scrollTop=r.i/t.textContent.length*(V.scrollHeight-V.clientHeight)}}
+
+
+// ===== v10 =====
+const HC={y:'#ffe066',g:'#a8e6a1',b:'#a6d8ff',r:'#ffb3c1'},BLK='p,li,h1,h2,h3,h4,blockquote,td,pre',norm=s=>s.toLowerCase().replace(/\s+/g,' ').trim();
+window._mode=localStorage.mode||'scroll';$('#rMode').textContent=window._mode=='page'?'📜 Scroll':'📄 Pahina';
+// --- paged layout ---
+const isPaged=()=>!!window._fm&&V.classList.contains('paged');
+const pages=()=>Math.max(1,Math.ceil((V.scrollWidth-4)/V.clientWidth));
+function getFrac(){if(isPaged()){const n=pages();return n<=1?0:Math.min(1,Math.round(V.scrollLeft/V.clientWidth)/(n-1))}return V.scrollTop/Math.max(1,V.scrollHeight-V.clientHeight)}
+function setFrac(f){if(isPaged()){const n=pages();V.scrollLeft=Math.round(f*(n-1))*V.clientWidth}else V.scrollTop=f*Math.max(1,V.scrollHeight-V.clientHeight)}
+function relayout(){if(!window._fm||pdf)return;const rd=$('#rd');if(!rd)return;const f=window._keepf!=null?window._keepf:(window._lf||0);
+ if(window._mode=='page'){V.classList.add('paged');const W=V.clientWidth,pad=Math.max(22,(W-RS.w)/2);rd.classList.add('paged');rd.style.cssText=`height:${V.clientHeight}px;column-width:${Math.max(200,W-2*pad)}px;column-gap:${2*pad}px;padding:28px ${pad}px;`}
+ else{V.classList.remove('paged');rd.classList.remove('paged');rd.style.cssText='';V.scrollLeft=0}
+ setFrac(f);window._lf=f;fmFoot()}
+function fmFoot(){if(!window._fm||pdf)return;const f=Math.min(1,getFrac());window._lf=f;const left=Math.max(0,Math.round((1-f)*(window._words||0)/200));
+ if(isPaged()){const n=pages(),c=Math.round(V.scrollLeft/V.clientWidth)+1;footMode(0,1000,Math.round(f*1000),`Pahina ${c} / ${n} · ~${left} min pa`)}else footMode(0,1000,Math.round(f*1000),Math.round(f*100)+'% · ~'+left+' min pa')}
+function pageBy(d){const n=pages(),cur=Math.round(V.scrollLeft/V.clientWidth),nx=Math.max(0,Math.min(n-1,cur+d));V.scrollTo({left:nx*V.clientWidth,behavior:'smooth'})}
+function gotoEl(el){if(!el)return;if(isPaged()){const r=el.getBoundingClientRect(),vr=V.getBoundingClientRect();V.scrollLeft=Math.max(0,Math.floor((r.left-vr.left+V.scrollLeft)/V.clientWidth))*V.clientWidth}else el.scrollIntoView({block:'center'})}
+const beforeViewEnd=x=>isPaged()?x.getBoundingClientRect().left<V.getBoundingClientRect().left+V.clientWidth:x.offsetTop<=V.scrollTop+60;
+const atOrAfterView=x=>isPaged()?x.getBoundingClientRect().left>=V.getBoundingClientRect().left-2:x.offsetTop>=V.scrollTop;
+$('#rMode').onclick=()=>{window._mode=window._mode=='page'?'scroll':'page';localStorage.mode=window._mode;$('#rMode').textContent=window._mode=='page'?'📜 Scroll':'📄 Pahina';if(pdf||!window._fm){if(cb?.blob&&cb.fmt!='pdf')showFormatted(cb);return}relayout()};
+window.addEventListener('resize',()=>setTimeout(relayout,80));
+new MutationObserver(()=>setTimeout(relayout,60)).observe(S,{attributes:true,attributeFilter:['class']});
+['input','change'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('#fm'))setTimeout(relayout,40)}));
+['#rFup','#rFdn'].forEach(s=>$(s).addEventListener('click',()=>setTimeout(relayout,60)));
+$('#rNext').onclick=()=>{if(rend)rend.next();else if(pdf)pdfGoto((cb.pg||1)+1);else if(isPaged())pageBy(1);else V.scrollBy({top:V.clientHeight*.9,behavior:'smooth'})};
+$('#rPrev').onclick=()=>{if(rend)rend.prev();else if(pdf)pdfGoto((cb.pg||1)-1);else if(isPaged())pageBy(-1);else V.scrollBy({top:-V.clientHeight*.9,behavior:'smooth'})};
+V.addEventListener('click',e=>{if(!isPaged())return;if(e.target.closest('a,mark,button,input,select,textarea'))return;if(String(getSelection()).trim())return;const x=(e.clientX-V.getBoundingClientRect().left)/V.clientWidth;if(x<.2)pageBy(-1);else if(x>.8)pageBy(1)});
+let tx0=null;V.addEventListener('touchstart',e=>{tx0=[e.touches[0].clientX,e.touches[0].clientY]},{passive:true});
+V.addEventListener('touchend',e=>{if(!tx0||!isPaged())return;const dx=e.changedTouches[0].clientX-tx0[0],dy=e.changedTouches[0].clientY-tx0[1];tx0=null;if(Math.abs(dx)>60&&Math.abs(dy)<50&&!String(getSelection()).trim())pageBy(dx<0?1:-1)},{passive:true});
+function goHit(i){const e=window._hits[i];document.querySelectorAll('#rd .hit').forEach(x=>x.classList.remove('hit'));e.classList.add('hit');gotoEl(e);if(innerWidth<700)S.classList.remove('open')}
+// --- focus mode ---
+const focusTog=on=>{$('#reader').classList.toggle('focus',on);setTimeout(relayout,60)};
+$('#rFocus').onclick=()=>focusTog();$('#fExit').onclick=()=>focusTog(false);
+document.addEventListener('keydown',e=>{if(e.key=='Escape'){if($('#reader').classList.contains('focus'))focusTog(false);const m=$('#fm');if(m)m.style.display='none'}});
+$('#rClose').addEventListener('click',()=>$('#reader').classList.remove('focus'));
+// --- highlights with colors ---
+function wrapOffsets(rd,off,len,c,id){const w=document.createTreeWalker(rd,NodeFilter.SHOW_TEXT),nodes=[];let pos=0,t;while(t=w.nextNode()){nodes.push([t,pos]);pos+=t.nodeValue.length}const end=off+len;
+ for(const [n,ns] of nodes){const ne=ns+n.nodeValue.length;if(ne<=off||ns>=end)continue;const a=Math.max(off,ns)-ns,b=Math.min(end,ne)-ns;if(b<=a)continue;const r=document.createRange();r.setStart(n,a);r.setEnd(n,b);const m=document.createElement('mark');m.className='hl hl-'+c;m.dataset.nid=id;r.surroundContents(m)}}
+async function doHl(c){const s=getSelection();if(!cb||!s.rangeCount)return;const r=s.getRangeAt(0),raw=r.toString();if(!raw.trim())return;const rd=$('#rd');let off=null;
+ if(window._fm&&rd&&rd.contains(r.commonAncestorContainer)){const pre=document.createRange();pre.selectNodeContents(rd);pre.setEnd(r.startContainer,r.startOffset);off=pre.toString().length}
+ const n={id:uid(),bookId:cb.id,quote:raw.slice(0,3000),text:'',topic:'Highlight',color:c,off,len:Math.min(raw.length,3000),created:Date.now()};await put('notes',n);
+ if(off!=null)wrapOffsets(rd,off,n.len,c,n.id);s.removeAllRanges();pop.classList.remove('show')}
+document.querySelectorAll('.hlc').forEach(b=>b.onclick=()=>doHl(b.dataset.c));
+async function applyHl(){if(!cb||!window._fm)return;const rd=$('#rd');if(!rd)return;const ns=(await all('notes')).filter(n=>n.bookId==cb.id&&n.quote&&n.topic=='Highlight'),text=rd.textContent;
+ for(const n of ns){let off=n.off;if(off==null||text.substr(off,n.quote.length)!==n.quote){off=text.indexOf(n.quote);if(off<0)continue}try{wrapOffsets(rd,off,n.quote.length,n.color||'y',n.id)}catch{}}}
+V.addEventListener('click',e=>{const m=e.target.closest&&e.target.closest('mark.hl');if(m&&m.dataset.nid&&!String(getSelection()).trim())editNote(m.dataset.nid)});
+async function editNote(id){const n=await get('notes',id);if(!n)return;const hl=n.topic=='Highlight';
+ modal(`<h3>${hl?'🖍️ Highlight':'📝 Note'}</h3>${n.quote?`<blockquote style="border-left:4px solid var(--acc);padding-left:10px;margin:8px 0">${esc(n.quote.slice(0,500))}</blockquote>`:''}<textarea id="hn" rows="4" placeholder="Note mo…">${esc(n.text||'')}</textarea>
+ ${hl?`<div class="row" style="margin:10px 0">${Object.entries(HC).map(([k,v])=>`<button data-cc="${k}" style="background:${v};border:3px solid ${n.color==k?'#000':'transparent'};width:48px">&nbsp;</button>`).join('')}</div>`:''}
+ <div class="row"><button class="p" id="hs">💾 I-save</button><button id="hcd">🃏 Card</button><button id="hdel" style="color:#b3261e">🗑️ Burahin</button></div>`);
+ const mk=()=>document.querySelectorAll(`#rd mark[data-nid="${id}"]`);
+ $('#hs').onclick=async()=>{n.text=$('#hn').value;await put('notes',n);$('#fm').style.display='none';if($('#side').classList.contains('open'))hlPanel()};
+ document.querySelectorAll('#fm [data-cc]').forEach(b=>b.onclick=async()=>{n.color=b.dataset.cc;n.text=$('#hn').value;await put('notes',n);mk().forEach(x=>x.className='hl hl-'+n.color);editNote(id)});
+ $('#hcd').onclick=()=>cardFrom((n.quote||'').slice(0,120),n.text||n.quote,n.bookId);
+ $('#hdel').onclick=async()=>{await del('notes',id);mk().forEach(x=>x.replaceWith(...x.childNodes));$('#rd')?.normalize();$('#fm').style.display='none';if($('#side').classList.contains('open'))hlPanel()}}
+async function goNote(id){const n=await get('notes',id);let el=document.querySelector(`#rd mark[data-nid="${id}"]`);if(!el&&n?.quote&&$('#rd')){const q=norm(n.quote).slice(0,40);el=[...$('#rd').querySelectorAll(BLK)].find(e=>norm(e.textContent).includes(q))}if(el){gotoEl(el);el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),3000);if(innerWidth<700)S.classList.remove('open')}else alert('Hindi mahanap ang bahaging ito sa kasalukuyang view.')}
+async function hlPanel(){const all_=(await all('notes')).filter(n=>n.bookId==cb.id).sort((a,b)=>a.created-b.created),f=window._hlf||'all',q=(window._hlq||'').toLowerCase();
+ const L=all_.filter(n=>(f=='all'||(f=='note'?n.topic!='Highlight':n.topic=='Highlight'&&(n.color||'y')==f))&&((n.quote||'')+(n.text||'')).toLowerCase().includes(q));
+ S.innerHTML=`<h3>🖍️ Highlights at Notes (${all_.length})</h3><div class="row"><button data-f="all" class="${f=='all'?'on':''}">Lahat</button>${Object.entries(HC).map(([k,v])=>`<button data-f="${k}" class="${f==k?'on':''}" style="border-color:${v}">${'<span class="chip" style="background:'+v+'"></span>'}</button>`).join('')}<button data-f="note" class="${f=='note'?'on':''}">📝</button></div><br><input id="hq" placeholder="Hanapin…" value="${esc(window._hlq||'')}"><div id="hll" style="margin-top:8px">${L.map(n=>`<div class="card" style="padding:10px;margin:8px 0">${n.topic=='Highlight'?`<span class="chip" style="background:${HC[n.color||'y']}"></span>`:'📝 '}${n.quote?`<i>“${esc(n.quote.trim().slice(0,220))}”</i>`:''}${n.text?`<p style="margin:6px 0">${esc(n.text)}</p>`:''}<div class="row"><button data-go="${n.id}">➡️ Punta</button><button data-ed="${n.id}">✏️</button></div></div>`).join('')||'<p class="mut">Wala pa.</p>'}</div><button class="p" id="hex">⬇️ I-export (.md)</button>`;
+ S.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{window._hlf=b.dataset.f;hlPanel()});S.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goNote(b.dataset.go));S.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editNote(b.dataset.ed));
+ $('#hq').oninput=e=>{window._hlq=e.target.value;hlPanel();const i=$('#hq');i.focus();i.setSelectionRange(99,99)};
+ $('#hex').onclick=()=>dl(new Blob([`# ${cb.title}\n\n`+all_.map(n=>`${n.topic=='Highlight'?'['+({y:'dilaw',g:'berde',b:'asul',r:'rosas'}[n.color||'y'])+'] ':''}${n.quote?'> '+n.quote.trim().replace(/\n/g,' ')+'\n\n':''}${n.text||''}\n`).join('\n')],{type:'text/markdown'}),cb.title+'-highlights.md')}
+// --- translation ---
+const LANGS=[['tl','Tagalog'],['en','English'],['ceb','Cebuano'],['ilo','Ilocano'],['es','Español'],['ja','日本語'],['ko','한국어'],['zh-CN','中文'],['fr','Français'],['de','Deutsch']];
+async function translate(t,tl){try{const j=await(await fetchT('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+tl+'&dt=t&q='+encodeURIComponent(t),10000)).json();return{text:j[0].map(x=>x[0]).join(''),src:j[2]}}
+ catch(e){const src=tl=='en'?'tl':'en',j=await(await fetchT('https://api.mymemory.translated.net/get?q='+encodeURIComponent(t.slice(0,450))+'&langpair='+src+'|'+tl,10000)).json();if(!j.responseData)throw e;return{text:j.responseData.translatedText,src}}}
+async function runTr(){const t=$('#trt').value.trim(),tl=$('#trl').value,o=$('#tro');localStorage.trl=tl;if(!t)return;o.innerHTML='⏳ Isinasalin…';const w=t.split(/\s+/).length==1?tlLocal(t.replace(/[^\p{L}'-]/gu,'')):[];
+ let loc=w.length?`<p><b>📚 Diksyunaryo:</b> ${w.map(([a,b])=>esc(a)+' = '+esc(b)).join('; ')}</p>`:'';
+ try{const r=await translate(t,tl);o.innerHTML=loc+`<p style="font-size:1.15em"><b>${esc(r.text)}</b></p><p class="mut">Mula sa: ${esc(r.src||'auto')}</p><button id="trc">🃏 Gawing card</button>`;$('#trc').onclick=()=>cardFrom(t.slice(0,150),r.text,cb?.id)}catch{o.innerHTML=loc+'❌ Hindi maabot ang serbisyo ng salin ngayon. Kailangan ng internet.'}}
+function trPanel(){S.innerHTML=`<h3>🌐 Salin ng salita / pangungusap</h3><textarea id="trt" rows="3" placeholder="Piliin ang teksto sa libro o mag-type…">${esc(sel||'')}</textarea><div class="row" style="margin:8px 0"><select id="trl" style="width:auto">${LANGS.map(l=>`<option value="${l[0]}">${l[1]}</option>`).join('')}</select><button class="p" id="trg">Isalin</button></div><div id="tro" class="card">Handa.</div>`;$('#trl').value=localStorage.trl||'tl';$('#trg').onclick=runTr;$('#trl').onchange=runTr;if(sel)runTr()}
+$('#pTr').onclick=()=>{panel('tr');pop.classList.remove('show')};
+// --- reading stats ---
+const stt=()=>JSON.parse(localStorage.gl_stats||'{"d":{},"b":{},"fin":{}}'),dkey=d=>d.toLocaleDateString('sv');
+let lastAct=Date.now();['pointerdown','keydown','touchstart','wheel'].forEach(ev=>document.addEventListener(ev,()=>lastAct=Date.now(),{passive:true}));V.addEventListener('scroll',()=>lastAct=Date.now(),{passive:true});
+setInterval(()=>{if(!$('#reader').classList.contains('open')||document.visibilityState!='visible'||!cb||Date.now()-lastAct>90000)return;const s=stt(),k=dkey(new Date());s.d[k]=(s.d[k]||0)+5;s.b[cb.id]=(s.b[cb.id]||0)+5;if((cb.progress||0)>=98&&!s.fin[cb.id])s.fin[cb.id]=k;localStorage.gl_stats=JSON.stringify(s)},5000);
+async function statsTab(){const s=stt(),goal=+localStorage.goal||20,bs=await all('books'),bm=Object.fromEntries(bs.map(b=>[b.id,b]));const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push([d.toLocaleDateString('fil',{weekday:'short'}),s.d[dkey(d)]||0])}
+ const today=s.d[dkey(new Date())]||0,total=Object.values(s.d).reduce((a,b)=>a+b,0),mx=Math.max(60,...days.map(x=>x[1]));let streak=0;const dd=new Date();if(!((s.d[dkey(dd)]||0)>=60))dd.setDate(dd.getDate()-1);while((s.d[dkey(dd)]||0)>=60){streak++;dd.setDate(dd.getDate()-1)}
+ const fin=bs.filter(b=>(b.progress||0)>=98||s.fin[b.id]),top=Object.entries(s.b).filter(([id])=>bm[id]).sort((a,b)=>b[1]-a[1]).slice(0,8),m=x=>Math.round(x/60),wk=days.reduce((a,b)=>a+b[1],0);
+ M.innerHTML=`<h2>📊 Reading Stats</h2><div class="card"><b>Ngayon:</b> ${m(today)} min / layunin ${goal} min<div style="background:var(--bd);border-radius:8px;height:14px;margin:8px 0"><div style="height:14px;border-radius:8px;background:var(--acc);width:${Math.min(100,today/60/goal*100)}%"></div></div><label class="mut">Daily goal (minuto): <input type="number" id="goal" value="${goal}" min="5" max="600" style="width:100px"></label></div>
+ <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))"><div class="card"><h3>🔥 ${streak}</h3><span class="mut">araw na sunod-sunod</span></div><div class="card"><h3>⏱️ ${(total/3600).toFixed(1)} oras</h3><span class="mut">kabuuan</span></div><div class="card"><h3>📅 ${m(wk)} min</h3><span class="mut">nakaraang 7 araw</span></div><div class="card"><h3>✅ ${fin.length}</h3><span class="mut">natapos na libro</span></div></div>
+ <div class="card"><h3>Nakaraang 7 araw</h3><div class="bar7">${days.map(([l,v])=>`<div><small>${m(v)}m</small><i style="height:${Math.round(v/mx*110)}px"></i><small>${esc(l)}</small></div>`).join('')}</div></div>
+ <div class="card"><h3>📚 Pinakamatagal na binasa</h3>${top.map(([id,v])=>`<div class="row"><span class="f">${esc(bm[id].title)}</span><span>${m(v)} min · ${bm[id].progress||0}%</span></div>`).join('')||'<p class="mut">Wala pa. Magbasa muna!</p>'}</div>
+ <div class="card"><h3>🏁 Mga natapos</h3>${fin.map(b=>`<div>${esc(b.title)} <span class="mut">${esc(s.fin[b.id]||'')}</span></div>`).join('')||'<p class="mut">Wala pa.</p>'}</div>`;
+ $('#goal').onchange=e=>{localStorage.goal=Math.max(5,+e.target.value||20);statsTab()}}
+function bookStats(){const s=stt(),t=s.b[cb.id]||0,f=window._lf||0,left=Math.round((1-f)*(window._words||0)/200);S.innerHTML=`<h3>📊 Ang libro na ito</h3><div class="card">Oras na binasa: <b>${Math.round(t/60)} min</b><br>Progress: <b>${cb.progress||0}%</b><br>Salita: <b>${(window._words||0).toLocaleString()}</b><br>Natitira: <b>~${left} min</b> (200 wpm)${s.fin[cb.id]?`<br>Natapos: <b>${esc(s.fin[cb.id])}</b>`:''}</div><button class="p" onclick="go('stats');$('#rClose').click()">Buong stats →</button>`}
+// --- cross-reference ---
+async function idxDom(){try{const rd=$('#rd');if(!rd||!cb)return;await put('texts',{id:cb.id,blocks:[...rd.querySelectorAll(BLK)].map(e=>e.textContent.replace(/\s+/g,' ').trim())})}catch{}}
+async function indexBook(b){if(!b.blob)return;const d=new DOMParser().parseFromString(await extractHTML(b),'text/html');await put('texts',{id:b.id,blocks:[...d.body.querySelectorAll(BLK)].map(e=>e.textContent.replace(/\s+/g,' ').trim())})}
+async function xrefSearch(q){const L=norm(q),[ts,bs,ns]=await Promise.all([all('texts'),all('books'),all('notes')]),bm=Object.fromEntries(bs.map(b=>[b.id,b])),out=[];
+ for(const t of ts){const b=bm[t.id];if(!b)continue;const hits=[];t.blocks.forEach(s=>{const k=s.toLowerCase().indexOf(L);if(k>=0)hits.push({n:hits.length,s:s.slice(Math.max(0,k-60),k+110),k:Math.min(60,k)})});if(hits.length)out.push({b,total:hits.length,hits})}
+ out.sort((a,b)=>b.total-a.total);return{out,notes:ns.filter(n=>(n.quote+' '+n.text).toLowerCase().includes(L)).slice(0,10).map(n=>({n,b:bm[n.bookId]})),idx:ts.length,all:bs.filter(b=>b.blob).length}}
+const hlSnip=(s,k,q)=>esc(s.slice(0,k))+'<mark>'+esc(s.slice(k,k+q.length))+'</mark>'+esc(s.slice(k+q.length));
+const xrHTML=(r,q)=>(r.idx<r.all?`<div class="card">Na-index: <b>${r.idx}</b> / ${r.all} libro. <button id="xIdx">⚙️ I-index lahat</button><div id="xst" class="mut"></div></div>`:'')+
+ (r.out.length?r.out.map(x=>`<div class="card"><b>${esc(x.b.title)}</b> <span class="mut">· ${x.total} na talata</span>${x.hits.slice(0,5).map(h=>`<div class="xh" data-b="${x.b.id}" data-n="${h.n}">…${hlSnip(h.s,h.k,q)}…</div>`).join('')}</div>`).join(''):'<div class="card">Walang nahanap sa mga na-index na libro.</div>')+
+ (r.notes.length?`<h3>📝 Sa notes mo</h3>`+r.notes.map(x=>`<div class="card">${esc(x.b?.title||'')}<br>${esc((x.n.quote||'').slice(0,150))} ${esc(x.n.text||'')}</div>`).join(''):'');
+async function xrBind(q,root){root.querySelectorAll('.xh').forEach(e=>e.onclick=()=>openXr(e.dataset.b,q,+e.dataset.n));const bt=root.querySelector('#xIdx');if(bt)bt.onclick=async()=>{const bs=(await all('books')).filter(b=>b.blob),ts=new Set((await all('texts')).map(t=>t.id));let i=0;for(const b of bs){i++;const s=root.querySelector('#xst');if(s)s.textContent=`⏳ ${i}/${bs.length}: ${b.title}`;if(!ts.has(b.id)){try{await indexBook(b)}catch(e){console.warn(e)}}}const box=root.querySelector('#xres');if(box)runX(q,root)}}
+async function runX(q,root){const box=root.querySelector('#xres');box.innerHTML='⏳';const r=await xrefSearch(q);box.innerHTML=xrHTML(r,q);xrBind(q,box)}
+async function openXr(id,q,n){const b=await get('books',id);window._jump={q,n};$('#fm')&&($('#fm').style.display='none');S.classList.remove('open');if(b.fmt=='pdf')showFormatted(b);else openBook(id)}
+function jumpTo(q,n){const rd=$('#rd');if(!rd)return;const L=norm(q),els=[...rd.querySelectorAll(BLK)].filter(e=>norm(e.textContent).includes(L)),e=els[n]||els[0];if(!e)return;gotoEl(e);e.classList.add('hit');setTimeout(()=>e.classList.remove('hit'),4000)}
+function xrPanel(){S.innerHTML=`<h3>🔗 Cross-reference</h3><p class="mut">Hanapin ang salita o parirala sa lahat ng libro mo.</p><div class="row"><input class="f" id="xq" value="${esc((sel||'').slice(0,80))}" placeholder="Salita o parirala"><button class="p" id="xg">Hanapin</button></div><div id="xres" style="margin-top:8px"></div>`;const go_=()=>{const q=$('#xq').value.trim();if(q.length>1)runX(q,S)};$('#xg').onclick=go_;$('#xq').onkeydown=e=>{if(e.key=='Enter')go_()};if(sel)go_()}
+$('#pXr').onclick=()=>{panel('xr');pop.classList.remove('show')};
+async function xrefTab(){M.innerHTML=`<h2>🔗 Cross-reference</h2><p class="mut">Hanapin ang salita o parirala sa lahat ng libro, at sa notes mo. Na-iindex ang bawat libro kapag binuksan mo ito, o i-index lahat nang sabay.</p><div class="row"><input class="f" id="xq" placeholder="Hal. wisdom, kalayaan, Rizal…"><button class="p" id="xg">🔎 Hanapin</button></div><div id="xres" style="margin-top:10px"></div>`;
+ let tm;const run=()=>{const q=$('#xq').value.trim();if(q.length>1)runX(q,M)};$('#xg').onclick=run;$('#xq').oninput=()=>{clearTimeout(tm);tm=setTimeout(run,400)};$('#xq').onkeydown=e=>{if(e.key=='Enter'){clearTimeout(tm);run()}};$('#xq').focus()}
+async function panel2(k){if(k=='toc'||k=='marks')return panel2a(k);if(k=='hl')return hlPanel();if(k=='tr')return trPanel();if(k=='xr')return xrPanel();if(k=='stats')return bookStats()}
+
+
+// ===== v11: covers, library v2, mobile nav, TTS, auto-scroll =====
+const STL={want:'📥 Gustong basahin',reading:'📖 Binabasa',done:'✅ Tapos'};
+const stOf=b=>b.status||((b.progress||0)>=98?'done':(b.progress||0)>0?'reading':'want');
+function coverHTML(b){if(b.cover)return `<div class="cover" style="background-image:url('${esc(b.cover)}')"></div>`;const hh=[...(b.title||'?')].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7),hue=Math.abs(hh)%360;return `<div class="cover gen" style="background:linear-gradient(150deg,hsl(${hue},45%,38%),hsl(${(hue+40)%360},50%,22%))"><div class="ct">${esc(b.title)}</div><div class="ca">${esc(b.author||'')}</div></div>`}
+async function toCover(blob){const url=URL.createObjectURL(blob);try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});const s=Math.min(1,420/img.height),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*s));c.height=Math.max(1,Math.round(img.height*s));c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)}finally{URL.revokeObjectURL(url)}}
+async function epubMeta(f){const z=await JSZip.loadAsync(await f.arrayBuffer()),rdz=p=>z.file(p)||z.file(decodeURIComponent(p)),res=(base,rel)=>decodeURIComponent(new URL(rel,'http://x/'+base).pathname.slice(1));
+ const cont=await rdz('META-INF/container.xml').async('string'),opfPath=new DOMParser().parseFromString(cont,'text/xml').querySelector('rootfile').getAttribute('full-path'),opf=new DOMParser().parseFromString(await rdz(opfPath).async('string'),'text/xml'),dir=opfPath.replace(/[^/]*$/,'');
+ const g=n=>(opf.getElementsByTagName(n)[0]?.textContent||'').trim(),out={title:g('dc:title'),author:g('dc:creator'),cover:null};
+ const items=[...opf.querySelectorAll('manifest > item')],img=i=>/image/.test(i.getAttribute('media-type')||''),meta=[...opf.querySelectorAll('metadata > meta')].find(m=>m.getAttribute('name')=='cover');
+ const it=items.find(i=>(i.getAttribute('properties')||'').includes('cover-image'))||(meta&&items.find(i=>i.getAttribute('id')==meta.getAttribute('content')&&img(i)))||items.find(i=>img(i)&&/cover/i.test(i.getAttribute('id')||''))||items.find(i=>img(i)&&/cover/i.test(i.getAttribute('href')||''));
+ if(it){const zf=rdz(res(dir,it.getAttribute('href')));if(zf){const ext=it.getAttribute('href').split('.').pop().toLowerCase();out.cover=await toCover(new Blob([await zf.async('arraybuffer')],{type:MIME[ext]||'image/jpeg'}))}}return out}
+async function pdfMeta(f){const d=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,m=await d.getMetadata().catch(()=>null),p=await d.getPage(1),v=p.getViewport({scale:1}),vp=p.getViewport({scale:420/v.height}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;return{title:m?.info?.Title,author:m?.info?.Author,cover:c.toDataURL('image/jpeg',.82)}}
+async function addFile(f,tags=[],extra={}){const b={id:uid(),title:f.name.replace(/\.[^.]+$/,''),author:'',fmt:fmtOf(f.name),blob:f,size:f.size,tags,added:Date.now(),progress:0,pos:null,...extra};
+ try{const m=b.fmt=='epub'?await epubMeta(f):b.fmt=='pdf'?await pdfMeta(f):null;if(m){if(m.title)b.title=m.title;if(m.author)b.author=m.author;if(m.cover)b.cover=m.cover}}catch(e){console.warn(e)}
+ await put('books',b);return b}
+async function autoCovers(){let n=0;for(const b of (await all('books'))){if(b.cover||!b.blob||b.noCover||!['epub','pdf'].includes(b.fmt))continue;try{const m=b.fmt=='epub'?await epubMeta(b.blob):await pdfMeta(b.blob);if(m.cover){b.cover=m.cover;if(m.author&&!b.author)b.author=m.author;n++}else b.noCover=1;await put('books',b)}catch{}}
+ if(n&&cur=='lib')lib()}
+async function setCoverFromFile(b){const m=b.fmt=='epub'?await epubMeta(b.blob):b.fmt=='pdf'?await pdfMeta(b.blob):null;if(!m||!m.cover)throw new Error('Walang cover sa file.');b.cover=m.cover}
+async function editBook(id){const b=await get('books',id);if(!b)return;
+ modal(`<h3>✏️ I-edit ang libro</h3><div class="row" style="align-items:flex-start"><div style="width:96px;flex:0 0 96px">${coverHTML(b)}</div><div class="f"><input id="eT" value="${esc(b.title)}" placeholder="Pamagat"><br><br><input id="eA" value="${esc(b.author||'')}" placeholder="May-akda"></div></div><br>
+ <input id="eG" value="${esc(b.tags.join(', '))}" placeholder="Tags / topic (kuwit)"><br><br><select id="eS"><option value="">Status: awtomatiko</option>${Object.entries(STL).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+ <h4>🖼️ Cover</h4><div class="row"><button id="cUp">📷 Mag-upload</button><button id="cFile">🔄 Mula sa file</button><button id="cOnl">🌐 Hanapin online</button><button id="cRm">✖ Alisin</button></div><input type="file" id="cInp" accept="image/*" style="display:none"><div id="cRes" class="mut" style="margin-top:8px"></div><br><button class="p" id="eSave">💾 I-save</button>`);
+ $('#eS').value=b.status||'';
+ const grab=()=>{b.title=$('#eT').value.trim()||b.title;b.author=$('#eA').value.trim();b.tags=$('#eG').value.split(',').map(s=>s.trim()).filter(Boolean);b.status=$('#eS').value||undefined};
+ const save=async(reopen)=>{grab();await put('books',b);if(reopen)editBook(id);else{$('#fm').style.display='none';if(cur=='lib')lib()}};
+ $('#eSave').onclick=()=>save(false);
+ $('#cUp').onclick=()=>$('#cInp').click();$('#cInp').onchange=async e=>{try{b.cover=await toCover(e.target.files[0]);await save(true)}catch{$('#cRes').textContent='❌ Hindi mabasa ang larawan.'}};
+ $('#cFile').onclick=async()=>{$('#cRes').textContent='⏳…';try{await setCoverFromFile(b);await save(true)}catch(e){$('#cRes').textContent='❌ '+(e.message||e)}};
+ $('#cRm').onclick=async()=>{b.cover=null;b.noCover=1;await save(true)};
+ $('#cOnl').onclick=async()=>{const q=encodeURIComponent(($('#eT').value+' '+$('#eA').value).trim()),urls=[];$('#cRes').textContent='⏳ Naghahanap ng cover…';
+  try{(await getJ('https://openlibrary.org/search.json?limit=12&fields=cover_i&q='+q)).docs.forEach(d=>d.cover_i&&urls.push(`https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg`))}catch{}
+  try{((await getJ('https://www.googleapis.com/books/v1/volumes?maxResults=10&q='+q)).items||[]).forEach(i=>{const u=i.volumeInfo.imageLinks?.thumbnail;if(u)urls.push(u.replace('http:','https:'))})}catch{}
+  const r=$('#cRes');r.innerHTML=urls.length?`<div class="row">${urls.map(u=>`<img src="${esc(u)}" data-u="${esc(u)}" alt="" style="width:72px;height:104px;object-fit:cover;cursor:pointer;border-radius:6px;border:2px solid var(--bd)" onerror="this.remove()">`).join('')}</div><p>Pindutin ang cover na gusto mo.</p>`:'Walang nahanap na cover. Subukan ang ibang pamagat o mag-upload.';
+  r.querySelectorAll('img').forEach(im=>im.onclick=async()=>{const u=im.dataset.u;try{b.cover=await toCover(await(await fetchT(u,12000)).blob())}catch{b.cover=u}b.noCover=0;await save(true)})}}
+window._sort=localStorage.sort||'new';window._flt='all';
+async function lib(){
+ const bs=await all('books'),q=(window._lq||'').toLowerCase(),sel=window._sel,sort=window._sort,flt=window._flt;
+ let list=bs.filter(b=>(b.title+b.author+b.tags.join(' ')).toLowerCase().includes(q)).filter(b=>flt=='all'||(flt=='fav'?b.fav:stOf(b)==flt));
+ const S_={new:(a,b)=>b.added-a.added,title:(a,b)=>a.title.localeCompare(b.title),last:(a,b)=>(b.last||0)-(a.last||0),progress:(a,b)=>(b.progress||0)-(a.progress||0)};list.sort(S_[sort]||S_.new);
+ const cont=(!q&&flt=='all'&&!sel)?bs.filter(b=>b.blob&&(b.progress||0)>0&&(b.progress||0)<98).sort((a,b)=>(b.last||0)-(a.last||0)).slice(0,4):[];
+ const chips=[['all','Lahat'],['fav','⭐ Paborito'],['reading','📖 Binabasa'],['want','📥 Gustong basahin'],['done','✅ Tapos']];
+ M.innerHTML=`<h2>Guardian's Library <span class="mut">(${bs.length} libro)</span></h2>
+ <div class="row"><input class="f" id="lq" placeholder="Hanapin ang title, author, o topic…" value="${esc(window._lq||'')}"><button class="p" onclick="go('add')">➕ Magdagdag</button></div>
+ <div class="row" style="margin-top:8px"><select id="srt" style="width:auto"><option value="new">↕ Pinakabago</option><option value="title">↕ Pamagat A–Z</option><option value="last">↕ Huling binasa</option><option value="progress">↕ Progress</option></select><button id="selBtn" class="${sel?'on':''}">${sel?'✖ Tapos':'☑️ Piliin'}</button>${sel?`<button id="selAll">Piliin lahat</button><button id="delSel" style="background:#b3261e;border-color:#b3261e;color:#fff">🗑️ Burahin (${sel.size})</button>`:''}</div>
+ <div class="chips">${chips.map(c=>`<button data-flt="${c[0]}" class="${flt==c[0]?'on':''}">${c[1]}</button>`).join('')}</div>
+ ${cont.length?`<h3>▶️ Ipagpatuloy</h3><div class="cont">${cont.map(b=>`<div data-open="${b.id}">${coverHTML(b)}<div><b>${esc(b.title)}</b><br><span class="mut">${b.progress}% · ${esc(b.author||'')}</span></div></div>`).join('')}</div>`:''}
+ ${list.length?`<div class="grid" style="margin-top:8px">${list.map(b=>`<div class="book bk ${sel&&sel.has(b.id)?'picked':''}" data-id="${b.id}">${sel?`<input type="checkbox" ${sel.has(b.id)?'checked':''} style="width:24px;height:24px" tabindex="-1">`:`<button class="favb" data-fav="${b.id}" title="Paborito">${b.fav?'⭐':'☆'}</button>`}${coverHTML(b)}<b>${esc(b.title)}</b><span class="mut">${esc(b.author||'Hindi kilala')} · ${esc(b.fmt).toUpperCase()}</span><span class="stb">${STL[stOf(b)]}</span>
+ <div style="background:var(--bd);border-radius:6px;height:6px"><div style="height:6px;border-radius:6px;background:var(--acc);width:${b.progress||0}%"></div></div>
+ <div>${b.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+ <div class="row"><button class="ibtn" data-edit="${b.id}" title="I-edit">✏️</button><button class="ibtn" data-dl="${b.id}" title="Download">⬇️</button><button class="ibtn" data-del="${b.id}" title="Burahin">🗑️</button></div></div>`).join('')}</div>`:`<div class="card">${bs.length?'Walang tumutugma.':'Wala pang libro. Pindutin ang <b>➕ Magdagdag</b>.'}</div>`}`;
+ $('#srt').value=sort;$('#srt').onchange=e=>{window._sort=e.target.value;localStorage.sort=window._sort;lib()};
+ $('#lq').oninput=e=>{window._lq=e.target.value;lib();const i=$('#lq');i.focus();i.setSelectionRange(99,99)};
+ $('#selBtn').onclick=()=>{window._sel=sel?null:new Set();lib()};if(sel){$('#selAll').onclick=()=>{list.forEach(b=>sel.add(b.id));lib()};$('#delSel').onclick=()=>delBooks([...sel])}
+ document.querySelectorAll('[data-flt]').forEach(b=>b.onclick=()=>{window._flt=b.dataset.flt;lib()});
+ document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openBook(b.dataset.open));
+ const g=$('.grid');g&&(g.onclick=async e=>{const f=e.target.closest('[data-fav]');if(f){const b=await get('books',f.dataset.fav);b.fav=!b.fav;await put('books',b);lib();return}const ed=e.target.closest('[data-edit]');if(ed){editBook(ed.dataset.edit);return}const d=e.target.closest('[data-dl]');if(d){dlMenu(d.dataset.dl);return}const x=e.target.closest('[data-del]');if(x){delBooks([x.dataset.del]);return}const b=e.target.closest('.book');if(!b)return;if(sel){sel.has(b.dataset.id)?sel.delete(b.dataset.id):sel.add(b.dataset.id);lib()}else openBook(b.dataset.id)});
+ if(!window._acDone){window._acDone=true;autoCovers()}
+}
+
+// --- mobile nav rebuild ---
+const SHORT={lib:'Library',add:'Idagdag',find:'Hanap',search:'Search',dict:'Diksyunaryo',notes:'Notes',topics:'Topics',rev:'Reviewer',stats:'Stats',xref:'Cross-ref',db:'Database',cloud:'Backup'};
+$('#nav').innerHTML=tabs.map(t=>`<button data-t="${t[0]}"><span>${t[1].split(' ')[0]}</span><small>${SHORT[t[0]]||t[1]}</small></button>`).join('');
+$('#nav').onclick=e=>{const b=e.target.closest('[data-t]');if(b)go(b.dataset.t)};
+[...$('#nav').children].forEach(b=>b.classList.toggle('on',b.dataset.t==cur));
+new MutationObserver(()=>document.documentElement.classList.toggle('reading',$('#reader').classList.contains('open'))).observe($('#reader'),{attributes:true,attributeFilter:['class']});
+$('#sideClose').onclick=()=>S.classList.remove('open');
+// --- TTS ---
+let tts={on:false,i:0,blocks:[],tok:null,rate:+localStorage.ttsr||1,paused:false},voices=[];
+const loadVoices=()=>{voices=(window.speechSynthesis?speechSynthesis.getVoices():[])};loadVoices();if(window.speechSynthesis)speechSynthesis.onvoiceschanged=loadVoices;
+function pickVoice(){const id=localStorage.ttsv;return voices.find(v=>v.voiceURI==id)||voices.find(v=>/^(fil|tl)/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang))||null}
+function ttsBar(){const vs=voices.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('');$('#pbar').innerHTML=`<button id="tP" title="Nakaraan">⏮</button><button id="tPl">${tts.paused?'▶':'⏸'}</button><button id="tN" title="Susunod">⏭</button><select id="tR"><option>0.7</option><option>0.85</option><option>1</option><option>1.15</option><option>1.3</option><option>1.6</option><option>2</option></select>${vs?`<select id="tV" style="max-width:150px">${vs}</select>`:''}<button id="tX">✖</button>`;$('#pbar').className='show';
+ $('#tR').value=String(tts.rate);$('#tR').onchange=e=>{tts.rate=+e.target.value;localStorage.ttsr=tts.rate;if(tts.on){speechSynthesis.cancel();speakBlock()}};const v=pickVoice();if($('#tV')){if(v)$('#tV').value=v.voiceURI;$('#tV').onchange=e=>{localStorage.ttsv=e.target.value;speechSynthesis.cancel();speakBlock()}}
+ $('#tX').onclick=ttsStop;$('#tN').onclick=()=>{tts.i++;speechSynthesis.cancel();speakBlock()};$('#tP').onclick=()=>{tts.i=Math.max(0,tts.i-1);speechSynthesis.cancel();speakBlock()};
+ $('#tPl').onclick=()=>{if(tts.paused){speechSynthesis.resume();tts.paused=false}else{speechSynthesis.pause();tts.paused=true}$('#tPl').textContent=tts.paused?'▶':'⏸'}}
+function ttsStart(){if(!window.speechSynthesis)return alert('Hindi suportado ng browser na ito ang text-to-speech.');if(!window._fm||!$('#rd'))return alert('Gumagana ang 🔊 sa text reader (EPUB, TXT, HTML, o 📃 Teksto ng PDF).');
+ autoStop();tts.blocks=[...$('#rd').querySelectorAll('p,h1,h2,h3,h4,li,blockquote')].filter(e=>e.textContent.trim()&&!e.querySelector('p,li'));const st=tts.blocks.findIndex(atOrAfterView);tts.i=Math.max(0,st);tts.on=true;tts.paused=false;loadVoices();ttsBar();speakBlock()}
+function speakBlock(){if(!tts.on)return;const tok=tts.tok=Symbol(),el=tts.blocks[tts.i];document.querySelectorAll('#rd .tts').forEach(x=>x.classList.remove('tts'));if(!el){ttsStop();return}
+ el.classList.add('tts');gotoEl(el);const text=el.textContent.replace(/\s+/g,' ').trim(),parts=text.match(/[^.!?。]+[.!?。]*\s*/g)||[text],chunks=[];let c='';for(const p of parts){if((c+p).length>200&&c){chunks.push(c);c=p}else c+=p}if(c)chunks.push(c);let k=0;
+ const next=()=>{if(!tts.on||tts.tok!==tok)return;if(k>=chunks.length){tts.i++;speakBlock();return}const u=new SpeechSynthesisUtterance(chunks[k++]);u.rate=tts.rate;const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}u.onend=next;u.onerror=ev=>{if(ev.error&&!/cancel|interrupt/.test(ev.error)&&tts.tok===tok)setTimeout(next,50)};speechSynthesis.speak(u)};next()}
+function ttsStop(){tts.on=false;tts.tok=null;try{speechSynthesis.cancel()}catch{}document.querySelectorAll('#rd .tts').forEach(x=>x.classList.remove('tts'));if(!auto)$('#pbar').className=''}
+$('#rTts').onclick=()=>tts.on?ttsStop():ttsStart();
+// --- auto-scroll ---
+let auto=null,apos=0;
+function autoStop(){if(auto){clearInterval(auto);auto=null}$('#rAuto').classList.remove('on');if(!tts.on)$('#pbar').className=''}
+function autoStart(){if(!window._fm||!$('#rd'))return alert('Gumagana ang ⏬ sa text reader (EPUB, TXT, HTML, o 📃 Teksto ng PDF).');ttsStop();let sp=+localStorage.aspd||3;$('#rAuto').classList.add('on');
+ $('#pbar').innerHTML=`<span>⏬ Bilis</span><button id="aS">−</button><b id="aV">${sp}</b><button id="aF">+</button><button id="aX">✖</button>`;$('#pbar').className='show';
+ const run=()=>{if(auto)clearInterval(auto);if(isPaged())auto=setInterval(()=>{if(getFrac()>=1)return autoStop();pageBy(1)},Math.max(2.5,19-sp*1.7)*1000);else{apos=V.scrollTop;auto=setInterval(()=>{if(Math.abs(V.scrollTop-apos)>4)apos=V.scrollTop;apos+=sp*.5;V.scrollTop=apos;if(V.scrollTop>=V.scrollHeight-V.clientHeight-1)autoStop()},30)}};
+ const set=d=>{sp=Math.max(1,Math.min(10,sp+d));localStorage.aspd=sp;$('#aV').textContent=sp;run()};$('#aS').onclick=()=>set(-1);$('#aF').onclick=()=>set(1);$('#aX').onclick=autoStop;run()}
+$('#rAuto').onclick=()=>auto?autoStop():autoStart();
+$('#rClose').addEventListener('click',()=>{ttsStop();autoStop();$('#pbar').className=''});
+
+// delete / start
+open().then(async()=>{await seed();await seedCat();go('lib')});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+    <script src="gdrive-fix.js"></script>
+    <script src="librarian.js"></script>
+    <script src="ui-fix.js"></script>
+    </body>
+</html>
